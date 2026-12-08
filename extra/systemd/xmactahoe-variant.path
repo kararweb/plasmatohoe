@@ -1,0 +1,9 @@
+[Unit]
+Description=XMacTahoe: watch the global theme light/dark switch
+
+[Path]
+PathChanged=%h/.config/kdedefaults/package
+Unit=xmactahoe-variant.service
+
+[Install]
+WantedBy=default.target

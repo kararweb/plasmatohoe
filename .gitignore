@@ -1,0 +1,36 @@
+# 422 MB / 90k dosya: ikonlar release asset olarak dağıtılır (fetch-icons.sh)
+/icons/
+
+# Bu makinede kalan kişisel / makineye özel durum (depoya girmez)
+/config/restore/
+/config/restore-fallback/
+/config/plasma-org.kde.plasma.desktop-appletsrc.reference
+/config/systemd/
+/config/kglobalshortcutsrc
+/config/kwinrulesrc
+/config/kwinrc
+/config/plasmashellrc
+/config/xmactahoe/location
+/config/xmactahoe/keys-backup.json
+/config/xmactahoe/package-dir
+/applications/keepdesktop.desktop
+/patches/backups/
+
+# Yedekler ve geliştirme artıkları
+*.bak
+*.bak-*
+*.pre-plasma-guard-*
+*.tmp
+*~
+__pycache__/
+*.pyc
+
+# Editörler
+.idea/
+.vscode/
+
+# Kişisel / üretilmiş uygulama kayıtları
+/applications/intent.cache
+/applications/mimeapps.list
+/applications/mimeinfo.cache
+/applications/userapp-*.desktop

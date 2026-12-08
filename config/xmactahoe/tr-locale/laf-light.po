@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: XMacTahoe.Light\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+
+#. KPlugin Name, contents Metadata json
+msgid "XMacTahoe Light"
+msgstr "XMacTahoe Açık"
+
+msgid "XMacTahoe global theme (macOS Tahoe-like), self-contained, autonome (base Apple Tahoe de zayronxio, corrigée)"
+msgstr "XMacTahoe genel teması (macOS Tahoe benzeri); kendi kendine yeten, otonom."

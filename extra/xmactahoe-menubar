@@ -1,0 +1,160 @@
+#!/bin/bash
+# Restores the menu-bar pieces the theme expects and that a panel reset can lose:
+#   * CPU/GPU temperature readout in the system monitor applet (text-only chart)
+#   * the system tray item lists (the duplicates of the Flex Hub controls stay hidden)
+#   * no second Flex Hub icon inside the system tray
+#
+# Usage: xmactahoe-menubar [--check]
+# The layout is edited while plasmashell is stopped (it rewrites the file on exit), then
+# plasmashell is started again.
+set -uo pipefail
+CHECK=0; [ "${1:-}" = "--check" ] && CHECK=1
+CFG="$HOME/.config"
+RC="$CFG/plasma-org.kde.plasma.desktop-appletsrc"
+META="$HOME/.local/share/plasma/plasmoids/Plasma.Flex.Hub/metadata.json"
+PATCH_META="$HOME/.local/share/xmactahoe/patches/plasmoids/Plasma.Flex.Hub/metadata.json"
+
+[ -f "$RC" ] || { echo "✗ $RC yok"; exit 1; }
+
+check=$(python3 - "$RC" "$META" <<'PY'
+import re,sys
+s=open(sys.argv[1]).read()
+problems=[]
+if len(sys.argv)>2:
+    try:
+        if 'X-Plasma-NotificationArea' in open(sys.argv[2]).read():
+            problems.append('Flex Hub tray ipucu (X-Plasma-NotificationArea) duruyor')
+    except OSError:
+        pass
+
+# --- system monitor: at least one temperature sensor configured
+sm=[]
+for m in re.finditer(r'(?ms)^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\]\n(.*?)(?=^\[|\Z)', s):
+    if re.search(r'(?m)^plugin=org\.kde\.plasma\.systemmonitor\s*$', m.group(3)):
+        sm.append((m.group(1), m.group(2)))
+if not sm:
+    problems.append("system monitor applet yok")
+else:
+    for cid,aid in sm:
+        sens=re.search(r'(?ms)^\[Containments\]\['+cid+r'\]\[Applets\]\['+aid+r'\]\[Configuration\]\[Sensors\]\n(.*?)(?=^\[|\Z)', s)
+        if not sens or 'Temperature' not in sens.group(1):
+            problems.append("CPU/GPU sıcaklık sensörü ayarlı değil")
+            break
+
+# --- tray: expected visible/hidden split, no Flex Hub duplicate
+tray=None
+for m in re.finditer(r'(?ms)^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\]\n(.*?)(?=^\[|\Z)', s):
+    if re.search(r'(?m)^plugin=org\.kde\.plasma\.systemtray\s*$', m.group(3)):
+        tray=(m.group(1),m.group(2)); break
+if not tray:
+    problems.append("system tray yok")
+else:
+    cid,aid=tray
+    g=re.search(r'(?ms)^\[Containments\]\['+cid+r'\]\[Applets\]\['+aid+r'\]\[(?:Configuration\]\[)?General\]\n(.*?)(?=^\[|\Z)', s)
+    gb=g.group(1) if g else ''
+    extra=re.search(r'(?m)^extraItems=(.*)$', gb)
+    hidden=re.search(r'(?m)^hiddenItems=(.*)$', gb)
+    if not hidden or 'org.kde.plasma.battery' not in hidden.group(1):
+        problems.append("tray yinelenen öğeler gizli değil")
+    if extra and 'Plasma.Flex.Hub' in extra.group(1):
+        problems.append("Flex Hub tray listesinde")
+    # child applet
+    child=re.search(r'(?ms)^\[Containments\]\['+cid+r'\]\[Applets\]\['+aid+r'\]\[Applets\]\[(\d+)\]\n(.*?)(?=^\[|\Z)', s)
+    for m in re.finditer(r'(?ms)^\[Containments\]\['+cid+r'\]\[Applets\]\['+aid+r'\]\[Applets\]\[(\d+)\]\n(.*?)(?=^\[|\Z)', s):
+        if re.search(r'(?m)^plugin=Plasma\.Flex\.Hub\s*$', m.group(2)):
+            problems.append("tray içinde ikinci Flex Hub ikonu")
+            break
+
+print('|'.join(dict.fromkeys(problems)))
+PY
+)
+[ -n "$check" ] || exit 0
+if [ "$CHECK" = 1 ]; then
+  echo "✗ menü çubuğu: ${check//|/, }"
+  exit 1
+fi
+
+# metadata first: without the notification-area hint the tray will not adopt Flex Hub again
+if [ -f "$META" ] && grep -q "X-Plasma-NotificationArea" "$META" 2>/dev/null; then
+  python3 - "$META" <<'PY'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p))
+for k in ("X-Plasma-NotificationArea","X-Plasma-NotificationAreaCategory"):
+    d.pop(k,None)
+open(p,'w').write(json.dumps(d,indent=4,ensure_ascii=False)+"\n")
+PY
+  echo "✓ Flex Hub tray ipucu kaldırıldı"
+fi
+
+systemctl --user stop plasma-plasmashell.service 2>/dev/null
+sleep 2
+python3 - "$RC" <<'PY'
+import re,sys
+p=sys.argv[1]; s=open(p).read()
+
+EXTRA=("org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.printmanager,"
+       "org.kde.plasma.keyboardlayout,org.kde.plasma.keyboardindicator,org.kde.plasma.cameraindicator,"
+       "org.kde.plasma.manage-inputmethod")
+HIDDEN=("org.kde.plasma.notifications,org.kde.plasma.battery,org.kde.plasma.bluetooth,"
+        "org.kde.plasma.brightness,org.kde.plasma.mediacontroller,org.kde.plasma.networkmanagement,"
+        "org.kde.plasma.volume")
+
+def set_key(block,key,val):
+    if re.search(r'(?m)^'+re.escape(key)+r'=', block):
+        return re.sub(r'(?m)^'+re.escape(key)+r'=.*$', key+'='+val, block)
+    return block.rstrip('\n')+'\n'+key+'='+val+'\n'
+
+# --- tray
+for m in re.finditer(r'(?ms)^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\]\n(.*?)(?=^\[|\Z)', s):
+    if re.search(r'(?m)^plugin=org\.kde\.plasma\.systemtray\s*$', m.group(3)):
+        cid,aid=m.group(1),m.group(2); break
+else:
+    cid=aid=None
+if cid:
+    ghead=None
+    for cand in (f'[Containments][{cid}][Applets][{aid}][General]',
+                 f'[Containments][{cid}][Applets][{aid}][Configuration][General]'):
+        if re.search(r'(?m)^'+re.escape(cand)+r'$', s):
+            ghead=cand; break
+    if ghead is None:
+        ghead=f'[Containments][{cid}][Applets][{aid}][General]'
+    gm=re.search(r'(?ms)^'+re.escape(ghead)+r'\n(.*?)(?=^\[|\Z)', s)
+    if gm:
+        b=set_key(gm.group(1),'extraItems',EXTRA)
+        b=set_key(b,'hiddenItems',HIDDEN)
+        s=s[:gm.start(1)]+b+('\n' if not b.endswith('\n') else '')+s[gm.end(1):]
+    else:
+        s=s.rstrip('\n')+'\n\n'+ghead+'\nextraItems='+EXTRA+'\nhiddenItems='+HIDDEN+'\n'
+    # drop a Flex Hub child applet of the tray
+    s=re.sub(r'(?ms)^\[Containments\]\['+cid+r'\]\[Applets\]\['+aid+r'\]\[Applets\]\[\d+\]\n(?:.*?(?=^\[|\Z))',
+             lambda m: '' if re.search(r'(?m)^plugin=Plasma\.Flex\.Hub\s*$', m.group(0)) else m.group(0), s)
+
+# --- system monitor: CPU/GPU temperatures
+for m in re.finditer(r'(?ms)^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\]\n(.*?)(?=^\[|\Z)', s):
+    if not re.search(r'(?m)^plugin=org\.kde\.plasma\.systemmonitor\s*$', m.group(3)):
+        continue
+    cid,aid=m.group(1),m.group(2)
+    base=f'[Containments][{cid}][Applets][{aid}][Configuration]'
+    def put(section, body):
+        global s
+        head=base+section
+        mm=re.search(r'(?ms)^'+re.escape(head)+r'\n(.*?)(?=^\[|\Z)', s)
+        if mm:
+            s=s[:mm.start(1)]+body+('\n' if not body.endswith('\n') else '')+s[mm.end(1):]
+        else:
+            s=s.rstrip('\n')+'\n\n'+head+'\n'+body+'\n'
+    put('', 'CurrentPreset=org.kde.plasma.systemmonitor')
+    put('[Appearance]', 'chartFace=org.kde.ksysguard.textonly\nshowTitle=false\ntitle=CPU/GPU\nupdateRateLimit=1000')
+    sens=re.search(r'(?ms)^'+re.escape(base+r'[Sensors]')+r'\n(.*?)(?=^\[|\Z)', s)
+    if not sens or 'Temperature' not in sens.group(1):
+        put('[Sensors]', 'highPrioritySensorIds=["cpu/all/averageTemperature","gpu/gpu0/temperature"]')
+        put('[SensorColors]', 'cpu/all/averageTemperature=83,168,254\ngpu/gpu0/temperature=254,169,83')
+        put('[SensorLabels]', 'cpu/all/averageTemperature=CPU\ngpu/gpu0/temperature=GPU')
+
+s=re.sub(r'\n{3,}','\n\n',s)
+open(p,'w').write(s)
+print("✓ panel ayarları yazıldı")
+PY
+systemctl --user start plasma-plasmashell.service 2>/dev/null
+sleep 4
+systemctl --user is-active -q plasma-plasmashell.service && echo "✓ plasmashell yeniden başladı" || echo "⚠ plasmashell başlamadı"

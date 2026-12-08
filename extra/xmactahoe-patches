@@ -1,0 +1,54 @@
+#!/bin/bash
+# Re-applies the local fixes to the XMacTahoe plasmoids and panel layout.
+#
+# `xmactahoe update` copies the upstream files over them, which would bring back:
+#   * the Notification Center that throws the notifications away when the popup closes
+#   * the notification applet outside the menu bar (no popups on screen)
+#   * the QML errors of Flex.Hub / kppleMenu
+#
+# The patched files live in ~/.local/share/xmactahoe/patches - run this after an update.
+# Usage: xmactahoe-patches [--check]
+set -uo pipefail
+LS="$HOME/.local/share"
+PATCH="$LS/xmactahoe/patches"
+[ -d "$PATCH" ] || PATCH="$LS/xmactahoe/package/patches"
+CHECK=0; [ "${1:-}" = "--check" ] && CHECK=1
+
+[ -d "$PATCH" ] || { echo "✗ yama anlık görüntüsü yok: $LS/xmactahoe/patches"; exit 1; }
+
+# What has to be there afterwards:
+#   1. the Notification Center keeps the history
+#   2. the notification applet lives in a hidden left panel (popups show up on screen)
+CM="$LS/plasma/plasmoids/org.xmactahoe.center/contents/ui/main.qml"
+LNF="$LS/plasma/look-and-feel/XMacTahoe.Dark/contents/layouts/org.kde.plasma.desktop-layout.js"
+MISSING=""
+add(){ MISSING="${MISSING:+$MISSING, }$1"; }
+[ -f "$CM" ] && grep -q "keeps a notification in the Notification Center" "$CM" || add "Bildirim Merkezi geçmişi"
+if [ -f "$LNF" ]; then
+  grep -q '"location": "left"' "$LNF" || add "gizli bildirim paneli"
+  grep -q '"hiddenItems":' "$LNF" || add "tray yinelenen öğeleri gizleme"
+  grep -q 'averageTemperature' "$LNF" || add "CPU/GPU sıcaklık göstergesi"
+fi
+FM="$LS/plasma/plasmoids/Plasma.Flex.Hub/metadata.json"
+[ -f "$FM" ] && ! grep -q "X-Plasma-NotificationArea" "$FM" || add "Flex Hub tray ipucu"
+
+if [ "$CHECK" = 1 ]; then
+  if [ -z "$MISSING" ]; then
+    echo "✓ yerel düzeltmeler yerinde"
+    exit 0
+  fi
+  echo "✗ eksik: $MISSING  (onar: xmactahoe-patches)"
+  exit 1
+fi
+
+n=0
+if [ -d "$PATCH/plasmoids" ]; then
+  cp -a "$PATCH/plasmoids/." "$LS/plasma/plasmoids/"
+  n=$(find "$PATCH/plasmoids" -type f | wc -l)
+fi
+if [ -d "$PATCH/look-and-feel" ]; then
+  cp -a "$PATCH/look-and-feel/." "$LS/plasma/look-and-feel/"
+fi
+
+echo "✓ $n yamalı dosya geri yüklendi (Bildirim Merkezi geçmişi, menü çubuğu apleti, Flex.Hub, kppleMenu)"
+echo "  (QML'in yeniden okunması için: systemctl --user restart plasma-plasmashell.service)"

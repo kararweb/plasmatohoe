@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "adolfo@librepixels.com",
+                "Name": "zayronxio"
+            }
+        ],
+        "Category": "Plasma 6.0 theme",
+        "Description": "XMacTahoe dark Plasma theme",
+        "EnabledByDefault": true,
+        "Id": "XMacTahoe-Dark",
+        "License": "LGPL",
+        "Name": "XMacTahoe-Dark",
+        "Version": "2.7",
+        "Website": "https://store.kde.org/p/1975770"
+    },
+    "X-Plasma-API": "5.0"
+}

@@ -1,0 +1,9 @@
+[Applications][firefox]
+Seen=true
+
+[Applications][org.workrave.Workrave]
+Seen=true
+
+[Notifications]
+PopupPosition=TopRight
+PopupTimeout=5000

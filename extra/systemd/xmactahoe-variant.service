@@ -1,0 +1,9 @@
+[Unit]
+Description=XMacTahoe: align Kvantum and GTK with the active variant
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/xmactahoe-sync-variant
+
+[Install]
+WantedBy=default.target

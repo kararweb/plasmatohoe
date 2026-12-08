@@ -1,0 +1,376 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Plasma.Flex.Hub\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+
+msgid "%1% Battery"
+msgstr "%1% Pil"
+
+msgid "Activate"
+msgstr "Etkinleştir"
+
+msgid "Adapter"
+msgstr "Adaptör"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Appearance"
+msgstr "Görünüm"
+
+msgid "Audio"
+msgstr "Ses"
+
+msgid "Audio device"
+msgstr "Ses aygıtı"
+
+msgid "Battery"
+msgstr "Pil"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Bluetooth is disabled"
+msgstr "Bluetooth kapalı"
+
+msgid "Brightness"
+msgstr "Parlaklık"
+
+msgid "Browse Files"
+msgstr "Dosyalara göz at"
+
+msgid "Busca una ubicación..."
+msgstr "Konum ara..."
+
+msgid "CPU Usage"
+msgstr "CPU kullanımı"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "City"
+msgstr "Şehir"
+
+msgid "Color of Cards and buttons:"
+msgstr "Kart ve düğme rengi:"
+
+msgid "Color:"
+msgstr "Renk:"
+
+msgid "Colorizer The Controls"
+msgstr "Denetim renkleri"
+
+msgid "Command. optional"
+msgstr "Komut (isteğe bağlı)"
+
+msgid "Connect"
+msgstr "Bağlan"
+
+msgid "Connected"
+msgstr "Bağlandı"
+
+msgid "Connecting"
+msgstr "Bağlanıyor"
+
+msgid "Connection failed"
+msgstr "Bağlantı başarısız"
+
+msgid "Control Builder"
+msgstr "Denetim oluşturucu"
+
+msgid "Copy"
+msgstr "Kopyala"
+
+msgid "Custom"
+msgstr "Özel"
+
+msgid "Custom Color"
+msgstr "Özel renk"
+
+msgid "Custom Color:"
+msgstr "Özel renk:"
+
+msgid "DND"
+msgstr "Rahatsız etme"
+
+msgid "DND botton"
+msgstr "Rahatsız etme düğmesi"
+
+msgid "Dark"
+msgstr "Koyu"
+
+msgid "Disable Wi-Fi"
+msgstr "Wi-Fi'i kapat"
+
+msgid "Disable airplane mode"
+msgstr "Uçak modunu kapat"
+
+msgid "Disabled"
+msgstr "Kapalı"
+
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+msgid "Disconnecting"
+msgstr "Bağlantı kesiliyor"
+
+msgid "Do not disturb"
+msgstr "Rahatsız etmeyin"
+
+msgid "Download missing album covers"
+msgstr "Eksik albüm kapaklarını indir"
+
+msgid "Edit Controls"
+msgstr "Denetimleri düzenle"
+
+msgid "Enable Wi-Fi"
+msgstr "Wi-Fi'i aç"
+
+msgid "Enable airplane mode"
+msgstr "Uçak modunu aç"
+
+msgid "File transfer"
+msgstr "Dosya aktarımı"
+
+msgid "Force Quit"
+msgstr "Zorla çık"
+
+msgid "Force Quit "
+msgstr "Zorla çık "
+
+msgid "General"
+msgstr "Genel"
+
+msgid "General:"
+msgstr "Genel:"
+
+msgid "Grid Height"
+msgstr "Izgara yüksekliği"
+
+msgid "Grid Height:"
+msgstr "Izgara yüksekliği:"
+
+msgid "Grid width"
+msgstr "Izgara genişliği"
+
+msgid "Grid width:"
+msgstr "Izgara genişliği:"
+
+msgid "Hi"
+msgstr "Merhaba"
+
+msgid "Icon background margi:"
+msgstr "Simge arka plan boşluğu:"
+
+msgid "Icon background margin:"
+msgstr "Simge arka plan boşluğu:"
+
+msgid "Icon:"
+msgstr "Simge:"
+
+msgid "Icons Size:"
+msgstr "Simge boyutu:"
+
+msgid "Input"
+msgstr "Giriş"
+
+msgid "Input device"
+msgstr "Giriş aygıtı"
+
+msgid "It is not recommended to use Custom Color, in favor of the overall design"
+msgstr "Genel tasarıma uyum için Özel Renk kullanılması önerilmez"
+
+msgid "It is not recommended to use Custom Color, in favor of the overall design."
+msgstr "Genel tasarıma uyum için Özel Renk kullanılması önerilmez."
+
+msgid "Latitude"
+msgstr "Enlem"
+
+msgid "Layout"
+msgstr "Yerleşim"
+
+msgid "Light"
+msgstr "Açık"
+
+msgid "Longitude"
+msgstr "Boylam"
+
+msgid "Mini button/toggle labels"
+msgstr "Küçük düğme/anahtar etiketleri"
+
+msgid "My sensor isn't listed"
+msgstr "Sensörüm listede yok"
+
+msgid "Name: "
+msgstr "Ad: "
+
+msgid "Network"
+msgstr "Ağ"
+
+msgid "Network Connections"
+msgstr "Ağ bağlantıları"
+
+msgid "Network Usage"
+msgstr "Ağ kullanımı"
+
+msgid "Night Shift"
+msgstr "Gece Modu"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "No Bluetooth adapters available"
+msgstr "Bluetooth adaptörü yok"
+
+msgid "No devices paired"
+msgstr "Eşleştirilmiş aygıt yok"
+
+msgid "Not Connected"
+msgstr "Bağlı değil"
+
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgid "On"
+msgstr "Açık"
+
+msgid "Opacity of Cards and buttons:"
+msgstr "Kart ve düğme opaklığı:"
+
+msgid "Other device"
+msgstr "Diğer aygıt"
+
+msgid "Pair Device…"
+msgstr "Aygıt eşleştir…"
+
+msgid "Paired"
+msgstr "Eşleştirildi"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Quit"
+msgstr "Çık"
+
+msgid "Radius of Cards and buttons:"
+msgstr "Kart ve düğme yarıçapı:"
+
+msgid "Ram Usage"
+msgstr "RAM kullanımı"
+
+msgid "Remote Name"
+msgstr "Uzak ad"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Save Theme"
+msgstr "Temayı kaydet"
+
+msgid "Save Your Theme"
+msgstr "Temanızı kaydedin"
+
+msgid "Screenshot"
+msgstr "Ekran görüntüsü"
+
+msgid "Search Coordinates"
+msgstr "Koordinat ara"
+
+msgid "Seleccted Global Theme's"
+msgstr "Seçilen genel tema"
+
+msgid "Send File"
+msgstr "Dosya gönder"
+
+msgid "Send file"
+msgstr "Dosya gönder"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Shadow Opacity"
+msgstr "Gölge opaklığı"
+
+msgid "Shadow Opacity:"
+msgstr "Gölge opaklığı:"
+
+msgid "Size:"
+msgstr "Boyut:"
+
+msgid "Sunrise"
+msgstr "Gün doğumu"
+
+msgid "Sunset"
+msgstr "Gün batımı"
+
+msgid "System Settings"
+msgstr "Sistem Ayarları"
+
+msgid "System indicator"
+msgstr "Sistem göstergesi"
+
+msgid "Temperature"
+msgstr "Sıcaklık"
+
+msgid "Temperature Unit:"
+msgstr "Sıcaklık birimi:"
+
+msgid "The battery applet has enabled suppressing sleep and screen locking"
+msgstr "Pil gereci uyku modunu ve ekran kilidini bastırmayı etkinleştirdi"
+
+msgid "Title"
+msgstr "Başlık"
+
+msgid "Trusted"
+msgstr "Güvenilir"
+
+msgid "UNK"
+msgstr "Bilinmeyen"
+
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+msgid "Usage percentage"
+msgstr "Kullanım yüzdesi"
+
+msgid "Use Location of your ip"
+msgstr "IP konumunuzu kullan"
+
+msgid "Use Plasma Theme"
+msgstr "Plasma temasını kullan"
+
+msgid "Use color of Plasma Theme"
+msgstr "Plasma teması rengini kullan"
+
+msgid "Volume"
+msgstr "Ses düzeyi"
+
+msgid "Weather"
+msgstr "Hava Durumu"
+
+msgid "Weather Metrics"
+msgstr "Hava durumu ölçümleri"
+
+msgid "Wind Unit:"
+msgstr "Rüzgar birimi:"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "controls Color"
+msgstr "Denetim rengi"
+
+msgid "controls Color:"
+msgstr "Denetim rengi:"
+
+msgid "e.g. Subtitle"
+msgstr "örn. Altyazı"
+
+msgid "e.g. lsb_release -d"
+msgstr "örn. lsb_release -d"

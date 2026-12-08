@@ -1,0 +1,28 @@
+[General]
+Days Meta Infos=30
+PinnedDocuments=
+Save Meta Infos=true
+Show Full Path in Title=false
+Show Menu Bar=true
+Show Status Bar=true
+Show Tab Bar=true
+Show Url Nav Bar=true
+
+[KTextEditor Renderer]
+Auto Color Theme Selection=false
+Color Theme=XMacTahoe Dark
+
+[MainWindow]
+2560x1440 screen: Height=762
+2560x1440 screen: Width=1114
+
+[filetree]
+editShade=33,56,136
+listMode=false
+middleClickToClose=false
+shadingEnabled=true
+showCloseButton=false
+showFullPathOnRoots=false
+showToolbar=true
+sortRole=0
+viewShade=66,66,66

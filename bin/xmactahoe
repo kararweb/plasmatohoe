@@ -1,0 +1,65 @@
+#!/bin/bash
+# XMacTahoe command line. Usage: xmactahoe <command> [args]
+#   light | dark            switch the global theme variant
+#   accent NAME             blue purple pink red orange yellow green graphite
+#   glass frosted|liquid|off|toggle|status   frosted blur, liquid glass (kwin-effects-glass) or opaque
+#   glass level N           glass transparency, 0 (opaque) to 100 (full), like the macOS slider
+#   goldengate on|off|status  macOS 27 traits: tinted glass, squarer corners, dimmed inactive windows
+#   buttons glass|flat|auto   window buttons: Liquid Glass shading, the flat Tahoe discs, or follow the preset
+#   keys mac|linux|status   macOS desktop shortcuts (Meta plays Command) and the macOS-like switcher
+#   finder on|off|status    Finder-like Dolphin sidebar and colour tags in the context menu
+#   center on|off|status    Notification Center in the menu bar: notifications, month, weather
+#   motion on|off|toggle    animations (off = instant, for modest machines / accessibility)
+#   auto on|off|now|toggle  automatic light/dark appearance (sunrise/sunset)
+#   dynamic on|off|now      eight-slot dynamic wallpaper following the sun
+#   dock autohide|dodge|always|status   dock visibility (autohide = macOS auto-hide)
+#   panels [status|clone]   menu bar and dock on every screen (automatic when a screen is plugged in)
+#   wallpaper NAME          XMacTahoe | XMacTahoe-Liuice
+#   logo tahoe|apple|status menu-bar and splash logo (apple = downloaded Apple logo, personal use)
+#   firefox | flatpak       apply the Firefox theme / Flatpak overrides
+#   ghostty [--remove]      Ghostty: theme title bar, XMacTahoe palettes, tabs only when needed
+#   chrome [--classic]      Chrome in GTK mode: MacTahoe traffic lights in the tab strip (quit Chrome first)
+#   rules                   remove the forced title-bar rules of versions 1.6.0-1.8.1
+#   dnd on [HH:MM]|off|schedule HH:MM-HH:MM|status   do not disturb (macOS Focus-like)
+#   doctor [--fix]          check (and repair) the installation
+#   update                  fetch the latest release and re-install
+#   restore | uninstall     restore the pre-install Plasma config / remove XMacTahoe
+set -uo pipefail
+PKG=$(cat "$HOME/.config/xmactahoe/package-dir" 2>/dev/null); [ -d "${PKG:-/nonexistent}" ] || PKG="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+E="$PKG/extra"; cmd="${1:-help}"; shift || true
+case "$cmd" in
+  light|dark) plasma-apply-lookandfeel -a "XMacTahoe.$( [ "$cmd" = light ] && echo Light || echo Dark )" ;;
+  accent)   "$E/xmactahoe-accent" "${1:-blue}" ;;
+  glass)    a="${1:-status}"; [ "$a" = on ] && a=$(cat "$HOME/.config/xmactahoe/glass-last" 2>/dev/null || echo frosted); "$E/xmactahoe-glass" "$a" "${2:-}" ;;
+  motion)   "$E/xmactahoe-motion" "${1:-toggle}" ;;
+  goldengate) "$E/xmactahoe-goldengate" "${1:-status}" ;;
+  buttons)  "$E/xmactahoe-buttons" "${1:-status}" ;;
+  keys)     "$E/xmactahoe-keys" "${1:-status}" ;;
+  finder)   "$E/xmactahoe-finder" "${1:-status}" ;;
+  center)   "$E/xmactahoe-center" "${1:-status}" ;;
+  auto)     a="${1:-toggle}"; case "$a" in
+              on)  cp "$E"/systemd/xmactahoe-appearance.* "$HOME/.config/systemd/user/"; systemctl --user daemon-reload; systemctl --user enable --now xmactahoe-appearance.timer; "$E/xmactahoe-auto-appearance" --now; echo "auto appearance on" ;;
+              off) systemctl --user disable --now xmactahoe-appearance.timer 2>/dev/null; echo "auto appearance off" ;;
+              now) "$E/xmactahoe-auto-appearance" --now ;;
+              toggle) systemctl --user is-active -q xmactahoe-appearance.timer && "$0" auto off || "$0" auto on ;; esac ;;
+  dynamic)  a="${1:-now}"; case "$a" in
+              on)  cp "$E"/systemd/xmactahoe-wallpaper.* "$HOME/.config/systemd/user/"; systemctl --user daemon-reload; systemctl --user enable --now xmactahoe-wallpaper.timer; "$E/xmactahoe-dynamic-wallpaper"; echo "dynamic wallpaper on" ;;
+              off) systemctl --user disable --now xmactahoe-wallpaper.timer 2>/dev/null; plasma-apply-wallpaperimage "$HOME/.local/share/wallpapers/XMacTahoe" >/dev/null 2>&1; echo "dynamic wallpaper off" ;;
+              now) "$E/xmactahoe-dynamic-wallpaper" ;; esac ;;
+  dock)     "$E/xmactahoe-dock" "$@" ;;
+  panels)   "$E/xmactahoe-panels" "$@" ;;
+  logo)     "$E/xmactahoe-logo" "${1:-status}" ;;
+  wallpaper) plasma-apply-wallpaperimage "$HOME/.local/share/wallpapers/${1:-XMacTahoe}" ;;
+  firefox)  "$E/xmactahoe-firefox" ;;
+  chrome)   "$E/xmactahoe-chrome" "$@" ;;
+  ghostty)  "$E/xmactahoe-ghostty" "$@" ;;
+  flatpak)  "$E/xmactahoe-flatpak" ;;
+  rules)    "$E/xmactahoe-window-rules" ;;
+  dnd)      "$E/xmactahoe-dnd" "$@" ;;
+  doctor)   "$E/xmactahoe-doctor" "$@" ;;
+  update)   "$PKG/install.sh" --update "$@" ;;
+  restore)  "$PKG/uninstall.sh" --restore ;;
+  uninstall) "$PKG/uninstall.sh" "$@" ;;
+  version)  cat "$PKG/VERSION" ;;
+  *) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

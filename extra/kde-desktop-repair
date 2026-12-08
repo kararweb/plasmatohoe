@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Checks and repairs the XMacTahoe desktop wiring on KDE Plasma 6 (Wayland).
+
+1. AppGrid shortcuts
+     Meta       -> full grid     (plasmashell "activate widget <id>")
+     Alt+Space  -> compact mode  (dev.xarbit.appgrid "appgrid_open_compact")
+   Finds the AppGrid applet by type, whatever its id, and recreates it
+   (invisible, in the top bar) when it is gone: both shortcuts need a live
+   widget, since the plugin registers its action when it is instantiated.
+   Removes orphaned "activate widget N" entries.
+
+2. Top bars (one per screen)
+     full width, edge to edge (floating=0, lengthMode=fill, offset=0)
+
+Both settings are lost together when a global theme is applied with
+"desktop and window layout" checked.
+
+Usage:  kde-desktop-repair [--check] [--no-backup]
+        --check      diagnose only, change nothing (exit code 1 = repair needed)
+        --no-backup  do not back up the config files first
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+
+META = 16777250          # Meta key alone
+ALT_SPACE = 134217760    # Alt+Space
+PLUGIN = "dev.xarbit.appgrid"
+SO_PATHS = ["/usr/lib64/qt6/plugins/plasma/applets/dev.xarbit.appgrid.so",
+            "/usr/lib/qt6/plugins/plasma/applets/dev.xarbit.appgrid.so"]
+SO = next((p for p in SO_PATHS if os.path.exists(p)), SO_PATHS[0])
+COMPACT_ID = [PLUGIN, "appgrid_open_compact",
+              "AppGrid Launcher Center", "Open in Compact Mode"]
+
+CFG = os.path.expanduser("~/.config")
+BACKUP_ROOT = os.path.expanduser("~/.local/share/appgrid-shortcuts")
+FILES = ["kglobalshortcutsrc", "plasma-org.kde.plasma.desktop-appletsrc",
+         "plasmashellrc"]
+
+CHECK = "--check" in sys.argv
+NO_BACKUP = "--no-backup" in sys.argv
+rc = 0
+
+GREEN, RED, YELL, OFF = "\033[32m", "\033[31m", "\033[33m", "\033[0m"
+if not sys.stdout.isatty():
+    GREEN = RED = YELL = OFF = ""
+
+
+def ok(m):   print(f"  {GREEN}OK{OFF}    {m}")
+def warn(m): print(f"  {YELL}ATTN{OFF}  {m}")
+def bad(m):  print(f"  {RED}FAIL{OFF}  {m}")
+def step(m): print(f"\n{m}")
+
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def kga(method, *args):
+    return run(["busctl", "--user", "call", "org.kde.kglobalaccel", "/kglobalaccel",
+                "org.kde.KGlobalAccel", method, *args])
+
+
+def pscript(js):
+    r = run(["busctl", "--user", "call", "org.kde.plasmashell", "/PlasmaShell",
+             "org.kde.PlasmaShell", "evaluateScript", "s", js])
+    return r.stdout + r.stderr
+
+
+def holder(keycode):
+    out = kga("getGlobalShortcutsByKey", "i", str(keycode)).stdout
+    m = re.search(r'a\(ssssssaiai\)\s+\d+\s+"([^"]*)"', out)
+    return m.group(1) if m else None
+
+
+# --- preconditions ---------------------------------------------------------
+step("Preconditions")
+if not os.path.exists(SO):
+    bad(f"AppGrid plugin missing ({SO})")
+    if shutil.which("pacman"):
+        print("        install it:  sudo pacman -S --needed plasma-applet-appgrid-git   (AUR)")
+    else:
+        print("        install it:  sudo dnf copr enable scujas/plasma-applet-appgrid && sudo dnf install plasma-applet-appgrid")
+    sys.exit(1)
+ok("AppGrid plugin present")
+
+if run(["busctl", "--user", "status", "org.kde.plasmashell"]).returncode != 0:
+    bad("plasmashell does not answer on D-Bus")
+    sys.exit(1)
+ok("plasmashell answers")
+
+# --- backup ---------------------------------------------------------------
+if not CHECK and not NO_BACKUP:
+    step("Backup")
+    dest = os.path.join(BACKUP_ROOT, datetime.now().strftime("backup-%Y%m%d-%H%M%S"))
+    os.makedirs(dest, exist_ok=True)
+    for f in FILES:
+        src = os.path.join(CFG, f)
+        if os.path.exists(src):
+            shutil.copy2(src, dest)
+    ok(f"copied to {dest}")
+    olds = sorted(d for d in os.listdir(BACKUP_ROOT) if d.startswith("backup-"))
+    for d in olds[:-10]:
+        shutil.rmtree(os.path.join(BACKUP_ROOT, d), ignore_errors=True)
+
+# ===========================================================================
+# 1. APPGRID SHORTCUTS
+# ===========================================================================
+step("[1/2] AppGrid applet")
+js_find = '''
+var live = [], found = -1;
+var cs = desktops().concat(panels());
+for (var i = 0; i < cs.length; i++) {
+  var c = cs[i], ids = c.widgetIds;
+  for (var j = 0; j < ids.length; j++) {
+    live.push(ids[j]);
+    var w = c.widgetById(ids[j]);
+    if (w && w.type === "%s" && found < 0) found = ids[j];
+  }
+}
+print("LIVE=" + live.join(","));
+print("FOUND=" + found);
+''' % PLUGIN
+out = pscript(js_find)
+live = re.search(r"LIVE=([0-9,]*)", out)
+found = re.search(r"FOUND=(-?\d+)", out)
+live_ids = set(live.group(1).split(",")) if live and live.group(1) else set()
+applet_id = int(found.group(1)) if found else -1
+
+if applet_id > 0:
+    ok(f"AppGrid applet found (id {applet_id})")
+elif CHECK:
+    bad("no live AppGrid applet -- run without --check to recreate it")
+    rc = 1
+else:
+    warn("no AppGrid applet -- recreating it (invisible) in the top bar")
+    out = pscript('''
+      var ps = panels(), target = null;
+      for (var i = 0; i < ps.length; i++) {          // the top bar (always visible,
+        if (ps[i].location === "top") { target = ps[i]; break; }   // so Meta does not reveal the dock)
+      }
+      if (!target && ps.length > 0) target = ps[0];  // fallback: first panel
+      if (target) {
+        var w = target.addWidget("%s");
+        if (w) { w.currentConfigGroup = ["General"]; w.writeConfig("icon", "xmactahoe-transparent"); }
+        print("NEW=" + (w ? w.id : -1) + " PANEL=" + target.id +
+              " LOC=" + target.location);
+      } else print("NEW=-1 PANEL=- LOC=-");
+    ''' % PLUGIN)
+    m = re.search(r"NEW=(-?\d+)", out)
+    applet_id = int(m.group(1)) if m else -1
+    where = re.search(r"PANEL=(\d+) LOC=([a-z]+)", out)
+    if applet_id > 0:
+        loc = f" in panel {where.group(1)} ({where.group(2)})" if where else ""
+        ok(f"applet created (id {applet_id}){loc}")
+        live_ids.add(str(applet_id))
+    else:
+        bad("could not create it (no panel?)")
+        sys.exit(1)
+
+infos = run(["busctl", "--user", "call", "org.kde.kglobalaccel",
+             "/component/plasmashell", "org.kde.kglobalaccel.Component",
+             "allShortcutInfos"]).stdout
+stale = sorted({n for n in re.findall(r'"activate widget (\d+)"', infos)
+                if n not in live_ids})
+if not stale:
+    ok("no orphaned 'activate widget' entry")
+elif CHECK:
+    warn(f"orphaned entries to remove: {', '.join(stale)}")
+else:
+    for n in stale:
+        run(["busctl", "--user", "call", "org.kde.kglobalaccel", "/kglobalaccel",
+             "org.kde.KGlobalAccel", "unregister", "ss",
+             "plasmashell", f"activate widget {n}"])
+        ok(f"orphaned entry removed: activate widget {n}")
+
+if not CHECK and applet_id > 0:
+    # keep any other key bound to the compact mode (xmactahoe-keys adds Meta+Space), just make sure Alt+Space is there
+    out = kga("shortcut", "as", "4", *COMPACT_ID).stdout
+    keys = [int(n) for n in re.findall(r"\b(\d{3,})\b", out)]
+    if ALT_SPACE not in keys:
+        keys.append(ALT_SPACE)
+    kga("setForeignShortcut", "asai", "4", *COMPACT_ID, str(len(keys)), *[str(k) for k in keys])
+    pscript('''
+      var cs = desktops().concat(panels());
+      for (var i = 0; i < cs.length; i++) {
+        var w = cs[i].widgetById(%d);
+        if (w) { w.globalShortcut = "Meta"; }
+      }
+    ''' % applet_id)
+
+h_meta, h_alt = holder(META), holder(ALT_SPACE)
+if applet_id > 0 and h_meta == f"activate widget {applet_id}":
+    ok(f"Meta       -> {h_meta}  (full grid)")
+else:
+    bad(f"Meta       -> {h_meta or 'unassigned'}  (expected: activate widget {applet_id})")
+    rc = 1
+if h_alt == "appgrid_open_compact":
+    ok(f"Alt+Space  -> {h_alt}  (compact mode)")
+else:
+    bad(f"Alt+Space  -> {h_alt or 'unassigned'}  (expected: appgrid_open_compact)")
+    rc = 1
+
+# ===========================================================================
+# 2. TOP BAR
+# ===========================================================================
+step("[2/2] Top bars (full width)")
+js_panels = """
+var s = [];
+var ps = panels();
+for (var i = 0; i < ps.length; i++) {
+  var p = ps[i];
+  if (p.location !== "top") continue;
+  s.push("TOP id=" + p.id + " screen=" + p.screen + " floating=" + p.floating +
+         " lengthMode=" + p.lengthMode + " offset=" + p.offset);
+}
+print(s.join(" ;; "));
+"""
+js_fix = """
+var ps = panels();
+for (var i = 0; i < ps.length; i++) {
+  if (ps[i].location === "top") { ps[i].floating = false; ps[i].lengthMode = "fill"; ps[i].offset = 0; }
+}
+"""
+tops = re.findall(r'TOP id=(\d+) screen=(-?\d+) floating=(\w+) lengthMode=(\w+) offset=(-?\d+)', pscript(js_panels))
+if not tops:
+    warn("no panel at the top of any screen -- nothing to check")
+else:
+    broken = [t for t in tops if t[2] != "false" or t[3] != "fill" or t[4] != "0"]
+    if not broken:
+        for pid, scr, fl, lm, off in tops:
+            ok(f"panel {pid} (screen {scr}): floating={fl} lengthMode={lm} offset={off}")
+    elif CHECK:
+        for pid, scr, fl, lm, off in broken:
+            warn(f"panel {pid} (screen {scr}) needs fixing: floating={fl} lengthMode={lm} offset={off}")
+        rc = 1
+    else:
+        pscript(js_fix)
+        again = re.findall(r'TOP id=(\d+) screen=(-?\d+) floating=(\w+) lengthMode=(\w+) offset=(-?\d+)', pscript(js_panels))
+        still = [t for t in again if t[2] != "false" or t[3] != "fill" or t[4] != "0"]
+        if still:
+            for pid, scr, fl, lm, off in still: bad(f"panel {pid} (screen {scr}): fix not applied")
+            rc = 1
+        else:
+            ok(f"{len(broken)} top bar(s) set back to full width (edge to edge)")
+
+print()
+if CHECK:
+    print(f"{YELL if rc else GREEN}Check done"
+          f"{' -- repair needed' if rc else ' -- nothing to do'}.{OFF}")
+elif rc == 0:
+    print(f"{GREEN}Desktop wiring is in place.{OFF}")
+    print("  (plasmashell writes its config files a few seconds later)")
+else:
+    print(f"{RED}Some settings are not in place.{OFF}")
+sys.exit(rc)

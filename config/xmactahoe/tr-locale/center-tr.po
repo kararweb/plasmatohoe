@@ -1,0 +1,86 @@
+# Turkish translation of the XMacTahoe Notification Center widget
+# Copyright (C) 2026
+# This file is distributed under the same license as the package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: xmactahoe-center 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. @i18n:inject: contents/ui/MiniMonth.qml
+#. @i18n:inject: contents/ui/main.qml
+#. @i18n:inject: contents/ui/WeatherCard.qml
+msgid "Notification Center"
+msgstr "Bildirim Merkezi"
+
+msgid "Clear notifications"
+msgstr "Bildirimleri temizle"
+
+msgid "No new notification"
+msgstr "Yeni bildirim yok"
+
+msgid "No notifications"
+msgstr "Bildirim yok"
+
+msgid "Weather"
+msgstr "Hava Durumu"
+
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+msgid "No location set"
+msgstr "Konum ayarlanmadı"
+
+msgid "Weather unavailable"
+msgstr "Hava durumu alınamadı"
+
+msgid "Clear"
+msgstr "Açık"
+
+msgid "Partly cloudy"
+msgstr "Parçalı bulutlu"
+
+msgid "Cloudy"
+msgstr "Bulutlu"
+
+msgid "Fog"
+msgstr "Sisli"
+
+msgid "Rain"
+msgstr "Yağmurlu"
+
+msgid "Showers"
+msgstr "Sağanak yağışlı"
+
+msgid "Snow"
+msgstr "Karlı"
+
+msgid "Storm"
+msgstr "Fırtınalı"
+
+msgid "H:%1°  L:%2°"
+msgstr "E:%1°  D:%2°"
+
+#. @i18n:file: contents/config/main.xml "label"
+msgid "Qt date format shown in the menu bar."
+msgstr "Menü çubuğunda gösterilen Qt tarih biçimi."
+
+msgid "How many notifications the panel keeps."
+msgstr "Panelde saklanacak bildirim sayısı."
+
+msgid "Show the month below the notifications."
+msgstr "Bildirimlerin altında takvimi göster."
+
+msgid "Show the weather of the location in ~/.config/xmactahoe/location."
+msgstr "~/.config/xmactahoe/location dosyasındaki konumun hava durumunu göster."
+
+msgid "Latitude for the weather; `xmactahoe center on` fills it from ~/.config/xmactahoe/location."
+msgstr "Hava durumu enlemi; `xmactahoe center on` bunu ~/.config/xmactahoe/location dosyasından doldurur."
+
+msgid "Longitude for the weather."
+msgstr "Hava durumu boylamı."
