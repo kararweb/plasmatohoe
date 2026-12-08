@@ -191,6 +191,7 @@ xmactahoe-round-corners 18   # yuvarlatma yarıçapını ayarlar
 | Yol | İçerik |
 |---|---|
 | `install.sh` / `uninstall.sh` | Kurulum ve kaldırma |
+| `fetch-icons.sh` | İkon temasını Releases üzerinden indirir |
 | `plasma/` | Look-and-feel, plasmoid'ler, desktop theme |
 | `icons/`, `fonts/`, `wallpapers/`, `aurorae/`, `themes/`, `Kvantum/` | Görsel varlıklar |
 | `color-schemes/`, `konsole/`, `applications/`, `kio/` | Uygulama temaları |

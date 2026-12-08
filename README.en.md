@@ -184,6 +184,7 @@ xmactahoe-round-corners 18   # set the corner radius
 | Path | Contents |
 |---|---|
 | `install.sh` / `uninstall.sh` | Installer and uninstaller |
+| `fetch-icons.sh` | Downloads the icon themes from Releases |
 | `plasma/` | Look-and-feel packages, plasmoids, desktop theme |
 | `icons/`, `fonts/`, `wallpapers/`, `aurorae/`, `themes/`, `Kvantum/` | Visual assets |
 | `color-schemes/`, `konsole/`, `applications/`, `kio/` | Application themes |
