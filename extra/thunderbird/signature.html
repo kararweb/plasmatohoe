@@ -1,0 +1,67 @@
+<!--
+  XMacTahoe kurumsal e-posta imzası — Thunderbird için şablon.
+  Kullanım: Thunderbird > Hesap Ayarları > İmza metni > "Dosyadan Yükle" (bu dosyayı seç)
+  veya metni kopyalayıp HTML imza olarak yapıştırın.
+  [Köşeli parantezler] içindeki alanları kendi bilgilerinizle değiştirin.
+  Not: E-posta istemcileri için tablo düzeni + inline CSS kullanılmıştır (en yüksek uyumluluk).
+-->
+<table cellpadding="0" cellspacing="0" border="0" width="560" style="font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;border-collapse:collapse;line-height:1.45">
+  <tr>
+    <!-- SOL: marka alanı -->
+    <td width="76" valign="top" style="padding:10px 14px 10px 0">
+      <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#0A2540 0%,#1B3A6B 55%,#6366F1 100%);color:#FFFFFF;text-align:center;font-size:30px;font-weight:700;letter-spacing:-1px;line-height:64px">[AB]</div>
+    </td>
+
+    <!-- SAĞ: kimlik bilgileri -->
+    <td valign="top" style="padding:10px 0">
+      <div style="font-size:17px;font-weight:650;color:#0A2540;letter-spacing:-0.2px">
+        [Ad Soyad]
+      </div>
+      <div style="font-size:12.5px;color:#4B5563;margin-top:1px">
+        [Ünvan] &nbsp;·&nbsp; [Şirket Adı]
+      </div>
+
+      <!-- Teknolojik ayrıcı: terminal çizgi hissi -->
+      <div style="margin:9px 0;height:1px;background:linear-gradient(90deg,#0A2540,#6366F1 45%,#D1D5DB 100%)"></div>
+
+      <!-- İletişim satırları -->
+      <table cellpadding="0" cellspacing="0" border="0" style="font-size:12.5px;color:#374151;border-collapse:collapse">
+        <tr>
+          <td style="padding:1.5px 10px 1.5px 0;color:#0A2540;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;white-space:nowrap">▸ tel</td>
+          <td style="padding:1.5px 0"><a href="tel:+90XXXXXXXXXX" style="color:#1B3A6B;text-decoration:none">+90 XXX XXX XX XX</a></td>
+        </tr>
+        <tr>
+          <td style="padding:1.5px 10px 1.5px 0;color:#0A2540;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;white-space:nowrap">▸ mail</td>
+          <td style="padding:1.5px 0"><a href="mailto:[ad@sirket.com]" style="color:#1B3A6B;text-decoration:none">[ad@sirket.com]</a></td>
+        </tr>
+        <tr>
+          <td style="padding:1.5px 10px 1.5px 0;color:#0A2540;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;white-space:nowrap">▸ web</td>
+          <td style="padding:1.5px 0"><a href="https://[sirket.com]" style="color:#1B3A6B;text-decoration:none">[sirket.com]</a></td>
+        </tr>
+        <tr>
+          <td style="padding:1.5px 10px 1.5px 0;color:#0A2540;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;white-space:nowrap">▸ adres</td>
+          <td style="padding:1.5px 0">[Adres satırı, İl/İlçe]</td>
+        </tr>
+      </table>
+
+      <!-- Güvenlik bilgisi: kurumsal + teknolojik imza dokusu -->
+      <div style="margin-top:10px;padding:6px 9px;border-left:2px solid #6366F1;background:rgba(99,102,241,0.06);font-size:11px;color:#4B5563">
+        <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;color:#4338CA">✓ DKIM</span> imzalı &nbsp;
+        <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;color:#4338CA">✓ SPF</span> doğrulanmış &nbsp;
+        <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;color:#6366F1">PGP</span>
+        <span style="font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;color:#6B7280">&nbsp;0x[ParmaK1z1]</span>
+      </div>
+    </td>
+  </tr>
+
+  <!-- Gizlilik notu -->
+  <tr>
+    <td colspan="2" style="padding:8px 0 2px 0;border-top:1px solid #E5E7EB">
+      <p style="margin:0;font-size:10.5px;line-height:1.5;color:#9CA3AF">
+        Bu elektronik posta ve ekleri yalnızca gönderildiği kişi/kuruluşu ilgilendirir; gizlidir.
+        Yetkisiz kopyalanması, iletilebilmesi veya kullanılması yasaktır. Eğer yanlışlıkla aldıysanız
+        gönderene bildirip mesajı siliniz.
+      </p>
+    </td>
+  </tr>
+</table>
