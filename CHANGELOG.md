@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.5.0 — 2026-12-13
+
+### Added
+- `xmactahoe refresh` command and `xmactahoe-refresh` helper: restarts the open
+  Qt/Kvantum windows (Konsole, Dolphin, Kate, ...) after a light/dark switch.
+  A "↻" button in the menu bar and the `Alt+Shift+R` shortcut run it, so the
+  variant switch reaches windows that are already open.
+- `xmactahoe qt-reload on|off|status`: refreshes those windows automatically on
+  every **manual** `xmactahoe light/dark` switch. The automatic appearance
+  timer never does it, so it cannot close running work.
+- `xmactahoe doctor` checks the helper and its button; `install.sh` adds both;
+  `uninstall.sh` removes them.
+
+### Fixed
+- **Variant switch and Qt windows:** Kvantum is a QStyle plugin, so a running
+  process cannot re-read it (KGlobalSettings no longer exists in KF6, and even
+  `kvantummanager --set` cannot reach open windows — verified). The old
+  `notifyChange` signal code in `xmactahoe-sync-variant` did nothing and is
+  replaced by the refresh helper: the Qt window palette, menu bar included,
+  now matches the variant without asking the user to close applications first.
+- **Menu bar button:** the panel JavaScript used double quotes, which gdbus
+  splits into separate arguments (KWin then reports a syntax error); single
+  quotes only now.
+
 ## 2.4.2 — 2026-12-13
 
 ### Added

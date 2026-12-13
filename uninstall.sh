@@ -55,6 +55,9 @@ done
 if [ "$GLOBAL" = 1 ] && command -v flatpak >/dev/null 2>&1; then
   flatpak override --user --unset-env=GTK_THEME --unset-env=XCURSOR_THEME --nofilesystem=xdg-config/gtk-3.0 --nofilesystem=xdg-config/gtk-4.0 --nofilesystem="$HOME/.themes" --nofilesystem="$HOME/.local/share/icons" --nofilesystem="$HOME/.icons" 2>/dev/null
 fi
+# refresh button + shortcut (the widget in every menu bar and its desktop entry)
+[ -x "$BIN/xmactahoe-refresh" ] && "$BIN/xmactahoe-refresh" --remove >/dev/null 2>&1
+rm -f "$HOME/.local/share/applications/com.xmactahoe.refresh.desktop"
 for rc in katerc kwriterc; do k --file "$rc" --group "KTextEditor Renderer" --key "Color Theme" --delete; k --file "$rc" --group "KTextEditor Renderer" --key "Auto Color Theme Selection" true; done
 [ -f "$LS/konsole/macOS.profile" ] && sed -i 's/^ColorScheme=XMacTahoe.*/ColorScheme=Breeze/' "$LS/konsole/macOS.profile"
 [ "$(kreadconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile 2>/dev/null)" = macOS.profile ] && k --file konsolerc --group "Desktop Entry" --key DefaultProfile --delete

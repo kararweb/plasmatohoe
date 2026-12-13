@@ -297,6 +297,9 @@ if [ "$APPLY" = 1 ]; then
   # Menü çubuğu: CPU/GPU sıcaklıkları + tray yinelenenlerini gizleme (şablon zaten ayarlı;
   # bu adım eski bir yapılandırma üzerine kurulumda da düzeltir)
   run "$HOME/.local/bin/xmactahoe-menubar"
+  # Menü çubuğuna "↻ Tazele" düğmesi + Alt+Shift+R: açık Qt/Kvantum pencereleri
+  # varyant geçişinden sonra bu düğmeyle yenilenir (KVantum canlı geçiş yapamaz)
+  run "$HOME/.local/bin/xmactahoe-refresh" --install
   if [ "$MACKEYS" = 1 ] && [ -x "$HOME/.local/bin/xmactahoe-keys" ]; then
     run "$HOME/.local/bin/xmactahoe-keys" mac
   fi

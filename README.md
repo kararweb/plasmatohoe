@@ -156,6 +156,8 @@ içindeki `install.sh` dosyasını çalıştırın.
 | `xmactahoe auto on\|off` | Gün doğumu/gün batımına göre otomatik tema |
 | `xmactahoe dnd on\|off\|schedule` | Rahatsız etmeyin |
 | `xmactahoe wallpaper NAME` | Duvar kağıdını değiştirir |
+| `xmactahoe refresh` | Açık Qt/Kvantum pencerelerini tazeler (geçiş sonrası menü çubuğu) |
+| `xmactahoe qt-reload on\|off` | Elle geçiş yaptığınızda Qt pencerelerini otomatik tazele |
 | `xmactahoe thunderbird` | Thunderbird temasını ve küresel menüyü uygular |
 | `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad küresel menüsü |
 | `xmactahoe restore` | Kurulum öncesi ayarlara döner |
@@ -172,6 +174,7 @@ xmactahoe-panels status      # her ekranın menü çubuğu + dock'u var mı?
 xmactahoe-round-corners 18   # yuvarlatma yarıçapını ayarlar
 xmactahoe-globalmenu --check # Firefox/Thunderbird/KiCad küresel menüsü tam mı?
 xmactahoe-globalmenu --install  # eksik menü paketlerini kurar (sudo)
+xmactahoe-refresh           # açık Qt/Kvantum pencerelerini tazele (geçiş sonrası)
 ```
 
 ---
@@ -231,6 +234,16 @@ xmactahoe-globalmenu --install  # eksik menü paketlerini kurar (sudo)
 ---
 
 ## 8. Sorun giderme
+
+**Geçişten sonra bir pencerenin menü çubuğu/boya rengi eski kaldı:**
+
+GTK uygulamaları (Firefox, Thunderbird, KiCad) geçişe canlı uyar; Qt/Kvantum
+pencereleri (Konsole, Dolphin, Kate) KVantum bir QStyle eklentisi olduğu için
+çalışma anında yeniden okunamaz — bu bir KVantum/Qt sınırıdır (en resmi
+`kvantummanager --set` bile açık pencereyi değiştiremez). Menü çubuğundaki
+**↻ düğmesi** veya `xmactahoe refresh` (Alt+Shift+R) bu pencereleri yeniden
+başlatır; `xmactahoe qt-reload on` ileriye dönük elle geçişlerde bunu
+kendiliğinden yapar.
 
 **Bir şey bozulduysa:**
 

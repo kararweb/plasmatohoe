@@ -21,13 +21,16 @@ fi
 KT="XMacTahoe $( [ "$KV" = XMacTahoe ] && echo Light || echo Dark )"
 for rc in katerc kwriterc; do kwriteconfig6 --file "$rc" --group "KTextEditor Renderer" --key "Auto Color Theme Selection" false; kwriteconfig6 --file "$rc" --group "KTextEditor Renderer" --key "Color Theme" "$KT"; done
 
-# Running KDE/Qt apps (Konsole, Dolphin, ...) need an explicit settings-change
-# signal on a live variant switch; otherwise some chrome (e.g. Konsole menu bar)
-# stays on the old palette until the app is restarted.
-if [ "${XMACTAHOE_SANDBOX:-0}" != 1 ]; then
-  for t in 0 2 3; do
-    dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:$t int32:0 >/dev/null 2>&1 || true
-  done
+# Kvantum (the Qt style) is load-once: a running process cannot re-read the
+# theme, so an open Qt window (e.g. the Konsole menu bar) keeps the old palette
+# until it is restarted. The old trick was a KGlobalSettings DBus signal, but
+# that service no longer exists in KF6, so it did nothing; xmactahoe-refresh
+# restarts those windows instead. It runs only for a manual switch, never for
+# the automatic appearance timer, which must not close someone's work.
+if [ "${XMACTAHOE_MANUAL:-0}" = 1 ] && [ "${XMACTAHOE_SANDBOX:-0}" != 1 ] \
+   && [ "$(cat "$HOME/.config/xmactahoe/qt-reload" 2>/dev/null)" = on ] \
+   && [ -x "$HOME/.local/bin/xmactahoe-refresh" ]; then
+  "$HOME/.local/bin/xmactahoe-refresh" --quiet >/dev/null 2>&1 || true
 fi
 # Konsole: Terminal.app-like palette matching the variant (new windows)
 KP="$HOME/.local/share/konsole/macOS.profile"; [ -f "$KP" ] && sed -i "s/^ColorScheme=.*/ColorScheme=$( [ "$KV" = XMacTahoe ] && echo XMacTahoe-Light || echo XMacTahoe )/" "$KP"

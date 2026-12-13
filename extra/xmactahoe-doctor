@@ -76,6 +76,11 @@ if [ -d "$HOME/.config/opencode" ]; then
   v=$(python3 -c "import json,sys;print((json.load(open(sys.argv[1])).get('theme') or {}).get('mode',''))" "$HOME/.config/opencode/cli.json" 2>/dev/null)
   [ -n "$v" ] && [ "$v" = "$OCEXP" ] && ok "OpenCode TUI follows the desktop variant ($v)" || { ko "OpenCode TUI theme mode '$v' (expected $OCEXP)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
 fi
+# The Kvantum refresh helper: Qt windows cannot follow a live variant switch,
+# so it restarts them on demand (button in the menu bar / Alt+Shift+R).
+if [ -x "$HOME/.local/bin/xmactahoe-refresh" ]; then
+  "$HOME/.local/bin/xmactahoe-refresh" --check >/dev/null 2>&1 || { ko "Qt refresh helper/button broken"; [ $FIX = 1 ] && [ -f "$HOME/.config/xmactahoe/refresh" ] && "$HOME/.local/bin/xmactahoe-refresh" --install >/dev/null 2>&1; }
+fi
 grep -q '^\[xmactahoe-' "$HOME/.config/kwinrulesrc" 2>/dev/null && { ko "old forced title-bar rules present (double title bars)"; [ $FIX = 1 ] && "$E/xmactahoe-window-rules" >/dev/null; } || ok "no forced title-bar rules"
 GM=$(cat "$HOME/.config/xmactahoe/glass" 2>/dev/null || echo frosted); LE=$(gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects loadedEffects 2>/dev/null)
 case "$GM" in

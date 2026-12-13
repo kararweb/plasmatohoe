@@ -1,0 +1,193 @@
+#!/bin/bash
+# XMacTahoe: refresh Qt/Kvantum applications after a light/dark switch.
+#
+# Kvantum is a QStyle plugin: a running process loads it once with the theme
+# SVGs, and nothing can make it re-read them (KGlobalSettings no longer exists
+# in KF6, and even `kvantummanager --set` cannot reach open windows). GTK apps
+# such as Firefox follow the switch live; Qt windows keep the old palette until
+# they are restarted. This helper restarts just those windows instead of asking
+# the user to close the applications by hand.
+#
+# Usage: xmactahoe-refresh [--quiet] [--check] [--install|--remove] [APP ...]
+#   (default)     restart the running Qt/Kvantum applications (open work stays:
+#                 Kate keeps unsaved edits, Dolphin keeps its window state)
+#   --check       the state the doctor checks: helper present, button/shortcut
+#   --install     add the "refresh" button to every menu bar and its shortcut
+#   --remove      remove both again
+#   APP           refresh only one application (konsole, dolphin, kate, ...)
+set -uo pipefail
+
+QUIET=0
+MODE=apply
+APPS=()
+for a in "$@"; do
+  case "$a" in
+    --quiet) QUIET=1 ;;
+    --check) MODE=check ;;
+    --install) MODE=install ;;
+    --remove)  MODE=remove ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "unknown option: $a" >&2; exit 1 ;;
+    *) APPS+=("$a") ;;
+  esac
+done
+
+ST="$HOME/.config/xmactahoe"
+BIN="$HOME/.local/bin"
+PLASMASHELL=org.kde.plasmashell
+evaluate() {   # panel JavaScript on the live desktop
+  gdbus call --session --dest "$PLASMASHELL" --object-path /PlasmaShell \
+    --method org.kde.PlasmaShell.evaluateScript "\"$1\"" 2>/dev/null
+}
+ok()   { [ "$QUIET" = 1 ] || echo "✓ $*"; }
+info() { [ "$QUIET" = 1 ] || echo "  $*"; }
+ko()   { [ "$QUIET" = 1 ] || echo "✗ $*"; }
+
+# ------------------------------------------------------------------ what to refresh
+# Qt/Kvantum applications that keep a window on screen; GTK applications
+# (Firefox, Thunderbird, KiCad) already follow the switch live and are left out.
+ALL_APPS=(konsole dolphin kate kwrite okular gwenview ark systemsettings)
+
+running() { pgrep -x "$1" >/dev/null 2>&1; }
+
+quit_pid() {
+  # graceful first (KDE apps answer org.kde.Application.quit), TERM as a fallback
+  local pid=$1 svc
+  svc=$(qdbus6 2>/dev/null | grep -E -- "-$pid$" | head -1)
+  if [ -n "$svc" ]; then
+    qdbus6 "$svc" /MainApplication org.kde.Application.quit >/dev/null 2>&1 && return 0
+  fi
+  kill -TERM "$pid" 2>/dev/null
+}
+
+restart_app() {
+  local app=$1 i
+  running "$app" || return 1
+  for pid in $(pgrep -x "$app"); do quit_pid "$pid"; done
+  for i in $(seq 1 50); do          # wait (at most ~5s) for the process to die
+    running "$app" || break
+    sleep 0.1
+  done
+  running "$app" && { ko "$app did not close, left alone"; return 1; }
+  setsid --fork "$app" >/dev/null 2>&1 </dev/null
+  ok "$app restarted"
+}
+
+# ------------------------------------------------------------------ menu-bar button
+# A second instance of the command-output widget acts as a button: a fixed
+# label plus a click command.
+BUTTON_CLICK="xmactahoe refresh"
+button_js() {  # set or remove the button on every menu bar (top panel of each screen)
+  local mode=$1
+  evaluate "
+    var mode = '$mode', click = '$BUTTON_CLICK';
+    for (var i = 0; i < panelIds.length; i++) {
+      var p = panelById(panelIds[i]);
+      if (p.screen < 0 || p.screen >= screenCount) continue;
+      if (p.location != 'top') continue;
+      var ws = p.widgets(), has = false;
+      for (var j = 0; j < ws.length; j++) {
+        var w = ws[j];
+        if (w.type != 'com.github.zren.commandoutput') continue;
+        w.currentConfigGroup = ['General'];
+        if (w.readConfig('clickCommand') + '' != click) continue;
+        if (mode == 'remove') { p.removeWidget(w); } else { has = true; }
+      }
+      if (mode == 'add' && !has) {
+        var b = p.addWidget('com.github.zren.commandoutput');
+        b.currentConfigGroup = ['General'];
+        b.writeConfig('command', 'echo ↻');
+        b.writeConfig('tooltipCommand', 'echo Uygulamaları tazele');
+        b.writeConfig('clickCommand', click);
+        b.writeConfig('interval', '60000');
+        b.writeConfig('fontFamily', 'Inter');
+        b.writeConfig('fontSize', '13');
+        b.reloadConfig();
+      }
+    }
+    print('ok');
+  " | grep -q true
+}
+
+button_present() {
+  evaluate "
+    var n = 0;
+    for (var i = 0; i < panelIds.length; i++) {
+      var p = panelById(panelIds[i]);
+      if (p.screen < 0 || p.screen >= screenCount) continue;
+      var ws = p.widgets();
+      for (var j = 0; j < ws.length; j++) {
+        var w = ws[j];
+        if (w.type != 'com.github.zren.commandoutput') continue;
+        w.currentConfigGroup = ['General'];
+        if (w.readConfig('clickCommand') + '' == '$BUTTON_CLICK') n++;
+      }
+    }
+    print(n);
+  " 2>/dev/null | grep -qE '[1-9]'
+}
+
+SHORTCUT_DESKTOP="$HOME/.local/share/applications/com.xmactahoe.refresh.desktop"
+install_shortcut() {
+  mkdir -p "$(dirname "$SHORTCUT_DESKTOP")"
+  cat > "$SHORTCUT_DESKTOP" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Refresh Applications
+Name[tr]=Uygulamaları Tazele
+Comment=Re-theme open Qt/Kvantum windows after a light/dark switch
+Comment[tr]=Açık/koyu geçişinden sonra Qt/Kvantum pencerelerini yenile
+Exec=$BIN/xmactahoe refresh
+Icon=view-refresh
+Terminal=false
+Categories=Utility;System;
+EOF
+  # Alt+Shift+R (kept out of the way of the packaged macOS shortcuts)
+  kwriteconfig6 --file kglobalshortcutsrc --group "com.xmactahoe.refresh.desktop" \
+    --key "_k_friendly_name" "Uygulamaları Tazele" >/dev/null 2>&1
+  kwriteconfig6 --file kglobalshortcutsrc --group "com.xmactahoe.refresh.desktop" \
+    --key "_launch" "Alt+Shift+R,none,Uygulamaları Tazele" >/dev/null 2>&1
+  command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1
+  echo "on" > "$ST/refresh"
+  ok "menu-bar button + Alt+Shift+R shortcut added"
+}
+remove_shortcut() {
+  rm -f "$SHORTCUT_DESKTOP"
+  kwriteconfig6 --file kglobalshortcutsrc --group "com.xmactahoe.refresh.desktop" \
+    --key "_k_friendly_name" --delete >/dev/null 2>&1
+  kwriteconfig6 --file kglobalshortcutsrc --group "com.xmactahoe.refresh.desktop" \
+    --key "_launch" --delete >/dev/null 2>&1
+  rm -f "$ST/refresh"
+  command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1
+}
+
+# ------------------------------------------------------------------ modes
+case "$MODE" in
+  install)
+    button_js add && ok "refresh button in the menu bar"
+    install_shortcut ;;
+  remove)
+    button_js remove && info "refresh button removed"
+    remove_shortcut ;;
+  check)
+    bad=0
+    [ -x "$BIN/xmactahoe-refresh" ] || { ko "xmactahoe-refresh missing (xmactahoe update)"; exit 1; }
+    if [ -f "$ST/refresh" ]; then
+      button_present && ok "refresh button in the menu bar (Alt+Shift+R)" || { ko "refresh button missing (run: xmactahoe refresh --install)"; bad=1; }
+    else
+      ok "refresh button not installed (run: xmactahoe refresh --install)"
+    fi
+    exit $bad ;;
+  apply)
+    targets=("${APPS[@]:-${ALL_APPS[@]}}")
+    n=0
+    for app in "${targets[@]}"; do
+      [ -n "$app" ] || continue
+      if restart_app "$app"; then n=$((n+1)); fi
+    done
+    if [ "$n" = 0 ]; then
+      info "no running Qt/Kvantum application to refresh (open windows already follow the switch)"
+    else
+      ok "$n application(s) refreshed"
+    fi ;;
+esac

@@ -24,13 +24,19 @@
 #   rules                   remove the forced title-bar rules of versions 1.6.0-1.8.1
 #   dnd on [HH:MM]|off|schedule HH:MM-HH:MM|status   do not disturb (macOS Focus-like)
 #   doctor [--fix]          check (and repair) the installation
+#   refresh [APP ...]       re-theme open Qt/Kvantum windows (Kvantum cannot
+#                           reload a live window; the button/Alt+Shift+R run it)
+#   qt-reload on|off|status  refresh Qt windows automatically on a manual switch
 #   update                  fetch the latest release and re-install
 #   restore | uninstall     restore the pre-install Plasma config / remove XMacTahoe
 set -uo pipefail
 PKG=$(cat "$HOME/.config/xmactahoe/package-dir" 2>/dev/null); [ -d "${PKG:-/nonexistent}" ] || PKG="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 E="$PKG/extra"; cmd="${1:-help}"; shift || true
 case "$cmd" in
-  light|dark) plasma-apply-lookandfeel -a "XMacTahoe.$( [ "$cmd" = light ] && echo Light || echo Dark )" ;;
+  light|dark) plasma-apply-lookandfeel -a "XMacTahoe.$( [ "$cmd" = light ] && echo Light || echo Dark )" || exit 1
+              # the file watcher runs sync-variant too, but without knowing the
+              # switch was manual; this call carries that flag for the Qt refresh
+              XMACTAHOE_MANUAL=1 xmactahoe-sync-variant ;;
   accent)   "$E/xmactahoe-accent" "${1:-blue}" ;;
   glass)    a="${1:-status}"; [ "$a" = on ] && a=$(cat "$HOME/.config/xmactahoe/glass-last" 2>/dev/null || echo frosted); "$E/xmactahoe-glass" "$a" "${2:-}" ;;
   motion)   "$E/xmactahoe-motion" "${1:-toggle}" ;;
@@ -60,6 +66,11 @@ case "$cmd" in
   flatpak)  "$E/xmactahoe-flatpak" ;;
   rules)    "$E/xmactahoe-window-rules" ;;
   dnd)      "$E/xmactahoe-dnd" "$@" ;;
+  refresh)  "$E/xmactahoe-refresh" "$@" ;;
+  qt-reload) a="${1:-status}"; case "$a" in
+                on|off) mkdir -p "$HOME/.config/xmactahoe"; echo "$a" > "$HOME/.config/xmactahoe/qt-reload"; echo "Qt refresh on a manual switch: $a" ;;
+                status) c=$(cat "$HOME/.config/xmactahoe/qt-reload" 2>/dev/null || echo off); echo "Qt refresh on a manual switch: $c" ;;
+                *) echo "usage: xmactahoe qt-reload on|off|status" >&2; exit 1 ;; esac ;;
   doctor)   "$E/xmactahoe-doctor" "$@" ;;
   update)   "$PKG/install.sh" --update "$@" ;;
   restore)  "$PKG/uninstall.sh" --restore ;;

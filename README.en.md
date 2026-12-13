@@ -145,6 +145,8 @@ page and run the `install.sh` inside it.
 | `xmactahoe auto on\|off` | Automatic light/dark by sunrise/sunset |
 | `xmactahoe dnd on\|off\|schedule` | Do Not Disturb |
 | `xmactahoe wallpaper NAME` | Change the wallpaper |
+| `xmactahoe refresh` | Re-theme open Qt/Kvantum windows (after a switch) |
+| `xmactahoe qt-reload on\|off` | Refresh Qt windows automatically on manual switches |
 | `xmactahoe thunderbird` | Apply the Thunderbird theme and global menu |
 | `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad global menu |
 | `xmactahoe restore` | Restore the pre-install configuration |
@@ -161,6 +163,7 @@ xmactahoe-panels status      # does every screen have a menu bar + dock?
 xmactahoe-round-corners 18   # set the corner radius
 xmactahoe-globalmenu --check # is the Firefox/Thunderbird/KiCad global menu complete?
 xmactahoe-globalmenu --install  # install the missing menu packages (sudo)
+xmactahoe-refresh           # re-theme open Qt/Kvantum windows (after a switch)
 ```
 
 ---
@@ -222,6 +225,16 @@ xmactahoe-globalmenu --install  # install the missing menu packages (sudo)
 ---
 
 ## Troubleshooting
+
+**A window keeps the old colors after a switch:**
+
+GTK applications (Firefox, Thunderbird, KiCad) follow the switch live;
+Qt/Kvantum windows (Konsole, Dolphin, Kate) cannot, because Kvantum is a QStyle
+plugin that a running process does not re-read (even the official
+`kvantummanager --set` cannot reach open windows — verified). The **↻ button**
+in the menu bar or `xmactahoe refresh` (Alt+Shift+R) restarts just those
+windows; `xmactahoe qt-reload on` does it automatically for future manual
+switches.
 
 **Something is broken:**
 
