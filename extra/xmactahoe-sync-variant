@@ -20,6 +20,15 @@ fi
 # Kate / KWrite: Xcode-like color theme matching the variant (new windows)
 KT="XMacTahoe $( [ "$KV" = XMacTahoe ] && echo Light || echo Dark )"
 for rc in katerc kwriterc; do kwriteconfig6 --file "$rc" --group "KTextEditor Renderer" --key "Auto Color Theme Selection" false; kwriteconfig6 --file "$rc" --group "KTextEditor Renderer" --key "Color Theme" "$KT"; done
+
+# Running KDE/Qt apps (Konsole, Dolphin, ...) need an explicit settings-change
+# signal on a live variant switch; otherwise some chrome (e.g. Konsole menu bar)
+# stays on the old palette until the app is restarted.
+if [ "${XMACTAHOE_SANDBOX:-0}" != 1 ]; then
+  for t in 0 2 3; do
+    dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:$t int32:0 >/dev/null 2>&1 || true
+  done
+fi
 # Konsole: Terminal.app-like palette matching the variant (new windows)
 KP="$HOME/.local/share/konsole/macOS.profile"; [ -f "$KP" ] && sed -i "s/^ColorScheme=.*/ColorScheme=$( [ "$KV" = XMacTahoe ] && echo XMacTahoe-Light || echo XMacTahoe )/" "$KP"
 # OpenCode TUI: follows the desktop variant through its own theme mode. The TUI watches
