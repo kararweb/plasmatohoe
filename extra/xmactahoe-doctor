@@ -10,6 +10,16 @@ for c in "plasmarc:Theme:name:XMacTahoe-" "kdeglobals:Icons:Theme:$IC" "kcminput
 for v in Dark Light; do x=$(kreadconfig6 --file kdeglobals --group KDE --key "Default${v}LookAndFeel"); [ "$x" = "XMacTahoe.$v" ] && ok "Plasma ${v,,} theme $x" || { ko "Plasma ${v,,} theme '$x' (expected XMacTahoe.$v)"; [ $FIX = 1 ] && kwriteconfig6 --file kdeglobals --group KDE --key "Default${v}LookAndFeel" "XMacTahoe.$v"; }; done
 v=$(sed -n 's/^theme=//p' "$HOME/.config/Kvantum/kvantum.kvconfig" 2>/dev/null); [ "$v" = "$KV" ] && ok "Kvantum $v" || { ko "Kvantum '$v' (expected $KV)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
 v=$(sed -n 's/^gtk-theme-name=//p' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null); [ "$v" = "$GT" ] && ok "GTK $v" || { ko "GTK '$v' (expected $GT)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
+# GTK3: wxWidgets windows (KiCad) need an opaque content container
+grep -q 'XMacTahoe: opaque window content' "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null && ok "GTK3 opaque window content (KiCad)" || { ko "GTK3 window-content fix missing (transparent KiCad menus)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
+# Global menu: Gecko prefs, appmenu-gtk-module and the KiCad XWayland launchers
+if [ -x "$HOME/.local/bin/xmactahoe-globalmenu" ]; then
+  if "$HOME/.local/bin/xmactahoe-globalmenu" --check --quiet >/dev/null 2>&1; then
+    ok "global menu (Firefox, Thunderbird, KiCad)"
+  else
+    ko "global menu incomplete (run: xmactahoe globalmenu --install)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-globalmenu" >/dev/null 2>&1
+  fi
+fi
 for d in "plasma/desktoptheme/XMacTahoe-Dark" "plasma/look-and-feel/XMacTahoe.Dark" "icons/XMacTahoe-Night" "aurorae/themes/XMacTahoe-Night" "wallpapers/XMacTahoe"; do [ -d "$LS/$d" ] && ok "$d present" || ko "$d missing (re-run install.sh)"; done
 systemctl --user is-enabled -q xmactahoe-panels.path 2>/dev/null && ok "screen-hotplug unit enabled" || { ko "screen-hotplug unit not enabled (a new screen would get no panels)"; [ $FIX = 1 ] && { cp "$E"/systemd/xmactahoe-panels.* "$HOME/.config/systemd/user/" 2>/dev/null; systemctl --user daemon-reload; systemctl --user enable --now xmactahoe-panels.path; }; }
 st=$("$HOME/.local/bin/xmactahoe-panels" status 2>/dev/null); bare=$(echo "$st" | grep -c "no panel"); dup=$(echo "$st" | grep -c "duplicate panels")

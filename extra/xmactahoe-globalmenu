@@ -1,0 +1,330 @@
+#!/bin/bash
+# XMacTahoe: KDE Plasma global menu for the applications in this package.
+#
+# What it does:
+#   * Firefox / Thunderbird: enables Gecko's DBusMenu export through user.js
+#     (widget.gtk.global-menu.*). The menu protocol is org_kde_kwin_appmenu on
+#     Wayland; libdbusmenu-glib/libdbusmenu-gtk3 provide the menu transport.
+#   * KiCad: installs ~/.local/bin wrappers that run KiCad through XWayland and
+#     user-level .desktop overrides that point at those wrappers. wxWidgets
+#     windows are plain GtkWindow objects, so appmenu-gtk-module can only
+#     export them on X11, not on Wayland.
+#   * GTK applications in general: appmenu-gtk-module must be installed and
+#     loaded through ~/.config/gtk-3.0/settings.ini.
+#
+# Usage: xmactahoe-globalmenu [--check|--status] [--install] [--quiet]
+#   (default)   apply the preferences, GTK settings and KiCad wrappers
+#   --check     report what is missing; exit 1 when something needs fixing
+#   --install   install the required Arch/CachyOS packages with sudo (or AUR)
+set -uo pipefail
+
+MODE=apply; QUIET=0
+for a in "$@"; do
+  case "$a" in
+    --check|--status) MODE=check ;;
+    --install) MODE=install ;;
+    --quiet) QUIET=1 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown option: $a" >&2; exit 1 ;;
+  esac
+done
+
+say()  { [ "$QUIET" = 1 ] || echo "$@"; }
+warn() { echo "⚠ $*" >&2; }
+ok()   { if [ "$MODE" = check ]; then echo "  OK    $1"; else say "✓ $1"; fi; }
+bad()  { echo "  FAIL  $1" >&2; BAD=$((BAD+1)); }
+BAD=0
+
+have_lib() { ldconfig -p 2>/dev/null | grep -F -- "$1" >/dev/null; }
+
+find_module() {
+  local f
+  for f in /usr/lib/gtk-3.0/modules/lib*appmenu*module.so \
+           /usr/lib64/gtk-3.0/modules/lib*appmenu*module.so \
+           /usr/lib/*/gtk-3.0/modules/lib*appmenu*module.so; do
+    [ -e "$f" ] && { echo "$f"; return 0; }
+  done
+  return 1
+}
+MODULE=$(find_module || true)
+
+FIREFOX_BASES=("$HOME/.config/mozilla/firefox" "$HOME/.mozilla/firefox" "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox")
+THUNDERBIRD_BASES=("$HOME/.config/thunderbird" "$HOME/.thunderbird" "$HOME/.var/app/org.mozilla.Thunderbird/.thunderbird")
+
+has_profiles() {
+  local base p
+  for base in "$@"; do
+    for p in "$base"/*.default*; do [ -d "$p" ] && return 0; done
+  done
+  return 1
+}
+
+firefox_present=0
+command -v firefox >/dev/null 2>&1 && firefox_present=1
+has_profiles "${FIREFOX_BASES[@]}" && firefox_present=1
+thunderbird_present=0
+command -v thunderbird >/dev/null 2>&1 && thunderbird_present=1
+has_profiles "${THUNDERBIRD_BASES[@]}" && thunderbird_present=1
+if [ "$firefox_present" = 1 ] || [ "$thunderbird_present" = 1 ]; then gecko_present=1; else gecko_present=0; fi
+
+kicad_present=0
+command -v kicad >/dev/null 2>&1 && kicad_present=1
+for src in /usr/share/applications/org.kicad.*.desktop; do [ -e "$src" ] && kicad_present=1 && break; done
+
+# ---------------------------------------------------------------- preferences
+# Adds the prefs to user.js. A trailing "// XMacTahoe" marker lets uninstall.sh
+# remove exactly the lines this package added.
+GECKO_PREFS=('widget.gtk.global-menu.enabled' 'widget.gtk.global-menu.wayland.enabled')
+
+# Accept a pref that is already set in prefs.js (set manually or by an earlier
+# version of this script), so re-running never duplicates or contradicts it.
+pref_present() {
+  local p=$1 pref=$2
+  grep -q "\"$pref\"" "$p/user.js" "$p/prefs.js" 2>/dev/null
+}
+
+add_prefs() {
+  local base=$1; shift
+  local p pref
+  for p in "$base"/*.default*; do
+    [ -d "$p" ] || continue
+    for pref in "$@"; do
+      pref_present "$p" "$pref" && continue
+      [ -f "$p/user.js" ] && [ -n "$(tail -c1 "$p/user.js")" ] && echo >> "$p/user.js"
+      printf 'user_pref("%s", true); // XMacTahoe\n' "$pref" >> "$p/user.js"
+    done
+  done
+}
+
+prefs_ok_any() {
+  local base p pref found=0
+  for base in "$@"; do
+    for p in "$base"/*.default*; do
+      [ -d "$p" ] || continue
+      found=1
+      for pref in "${GECKO_PREFS[@]}"; do
+        pref_present "$p" "$pref" || return 1
+      done
+    done
+  done
+  [ "$found" = 1 ]
+}
+
+# ------------------------------------------------------------- GTK appmenu
+GTK_SETTINGS="$HOME/.config/gtk-3.0/settings.ini"
+
+apply_settings() {
+  [ -n "$MODULE" ] || return 0
+  mkdir -p "$(dirname "$GTK_SETTINGS")"
+  [ -f "$GTK_SETTINGS" ] || printf '[Settings]\n' > "$GTK_SETTINGS"
+  # Without gtk-shell-shows-menubar=1 GtkMenuBar stays inside the window even
+  # when the shell exports it; the module needs both keys.
+  if grep -q '^gtk-shell-shows-menubar=' "$GTK_SETTINGS"; then
+    sed -i 's/^gtk-shell-shows-menubar=.*/gtk-shell-shows-menubar=1/' "$GTK_SETTINGS"
+  else
+    printf 'gtk-shell-shows-menubar=1\n' >> "$GTK_SETTINGS"
+  fi
+  local v
+  v=$(sed -n 's/^gtk-modules=//p' "$GTK_SETTINGS" | head -1)
+  case ":$v:" in
+    *:appmenu-gtk-module:*) ;;
+    *)
+      if grep -q '^gtk-modules=' "$GTK_SETTINGS"; then
+        sed -i "s|^gtk-modules=.*|gtk-modules=${v:+$v:}appmenu-gtk-module|" "$GTK_SETTINGS"
+      else
+        printf 'gtk-modules=appmenu-gtk-module\n' >> "$GTK_SETTINGS"
+      fi
+      ;;
+  esac
+}
+
+settings_ok() {
+  [ -f "$GTK_SETTINGS" ] || return 1
+  grep -q '^gtk-shell-shows-menubar=1$' "$GTK_SETTINGS" || return 1
+  grep -q '^gtk-modules=.*appmenu-gtk-module' "$GTK_SETTINGS" || return 1
+}
+
+# ---------------------------------------------------------------- KiCad XWayland
+# Desktop name -> executable name (pcbcalculator ships /usr/bin/pcb_calculator).
+kicad_bin() {
+  case "$1" in pcbcalculator) echo pcb_calculator ;; *) echo "$1" ;; esac
+}
+
+install_wrapper() {
+  local bin=$1 wrapper="$HOME/.local/bin/$1"
+  [ -x "/usr/bin/$bin" ] || return 1
+  mkdir -p "$HOME/.local/bin"
+  if [ -f "$wrapper" ] && ! grep -q 'XMacTahoe' "$wrapper" && [ ! -e "$wrapper.xmactahoe.bak" ]; then
+    cp "$wrapper" "$wrapper.xmactahoe.bak"
+  fi
+  cat > "$wrapper" <<EOF
+#!/bin/sh
+# XMacTahoe: run $bin on XWayland so KDE's global menu can export its menu bar.
+# X11 is only used when an X server (XWayland) is available.
+if [ -n "\${DISPLAY:-}" ]; then
+  export GDK_BACKEND=x11
+fi
+exec /usr/bin/$bin "\$@"
+EOF
+  chmod +x "$wrapper"
+}
+
+install_desktop() {
+  local src=$1 bin=$2 dest="$HOME/.local/share/applications/$(basename "$1")"
+  [ -f "$src" ] || return 1
+  mkdir -p "$HOME/.local/share/applications"
+  if [ -f "$dest" ] && ! grep -q '^X-XMacTahoe=true' "$dest" && [ ! -e "$dest.xmactahoe.bak" ]; then
+    cp "$dest" "$dest.xmactahoe.bak"
+  fi
+  python3 - "$src" "$dest" "$HOME/.local/bin/$bin" <<'PY'
+import sys
+src, dest, exe = sys.argv[1:4]
+out = []
+done = False
+for line in open(src, encoding='utf-8'):
+    if not done and line.startswith('Exec='):
+        rest = line[5:]
+        parts = rest.split(' ', 1)
+        tail = (' ' + parts[1]) if len(parts) > 1 else '\n'
+        if not tail.endswith('\n'):
+            tail += '\n'
+        line = 'Exec=' + exe + tail
+        done = True
+    out.append(line)
+if not done:
+    out.append('Exec=' + exe + ' %f\n')
+if not any(l.strip() == 'X-XMacTahoe=true' for l in out):
+    out.append('X-XMacTahoe=true\n')
+open(dest, 'w', encoding='utf-8').writelines(out)
+PY
+}
+
+apply_kicad() {
+  local src base app bin count=0
+  [ "$kicad_present" = 1 ] || return 0
+  for src in /usr/share/applications/org.kicad.*.desktop; do
+    [ -e "$src" ] || continue
+    base=$(basename "$src" .desktop); app=${base#org.kicad.}; bin=$(kicad_bin "$app")
+    install_wrapper "$bin" && install_desktop "$src" "$bin" && count=$((count+1))
+  done
+  [ "$count" -gt 0 ] || return 0
+  if [ "${XMACTAHOE_SANDBOX:-0}" != 1 ] && command -v kbuildsycoca6 >/dev/null 2>&1; then
+    kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+  fi
+}
+
+kicad_ok() {
+  local src base app bin
+  [ "$kicad_present" = 1 ] || return 0
+  for src in /usr/share/applications/org.kicad.*.desktop; do
+    [ -e "$src" ] || continue
+    base=$(basename "$src" .desktop); app=${base#org.kicad.}; bin=$(kicad_bin "$app")
+    grep -q 'XMacTahoe' "$HOME/.local/bin/$bin" 2>/dev/null || return 1
+    grep -q '^X-XMacTahoe=true' "$HOME/.local/share/applications/$base.desktop" 2>/dev/null || return 1
+  done
+  return 0
+}
+
+# ---------------------------------------------------------------- packages
+missing_pkgs=()
+have_lib libdbusmenu-glib.so.4 || missing_pkgs+=(libdbusmenu-glib)
+have_lib libdbusmenu-gtk3.so.4 || missing_pkgs+=(libdbusmenu-gtk3)
+[ -n "$MODULE" ] || missing_pkgs+=(appmenu-gtk-module)
+
+run_root() {
+  if [ "$(id -u)" = 0 ]; then "$@"
+  elif command -v sudo >/dev/null 2>&1; then sudo "$@"
+  elif command -v pkexec >/dev/null 2>&1; then pkexec "$@"
+  else return 127
+  fi
+}
+
+install_packages() {
+  [ ${#missing_pkgs[@]} -gt 0 ] || { say "· Required packages already installed"; return 0; }
+  if ! command -v pacman >/dev/null 2>&1; then
+    warn "Install ${missing_pkgs[*]} with your package manager."
+    return 0
+  fi
+  local repo=() aur=() p h
+  for p in "${missing_pkgs[@]}"; do
+    if pacman -Si "$p" >/dev/null 2>&1; then repo+=("$p"); else aur+=("$p"); fi
+  done
+  if [ ${#repo[@]} -gt 0 ]; then
+    say "→ Installing: ${repo[*]} (sudo password may be asked)"
+    run_root pacman -S --needed --noconfirm "${repo[@]}" || warn "package installation failed or was cancelled"
+  fi
+  if [ ${#aur[@]} -gt 0 ]; then
+    h=""
+    for c in paru yay; do command -v "$c" >/dev/null 2>&1 && { h=$c; break; }; done
+    if [ -n "$h" ]; then
+      say "→ Installing from the AUR with $h: ${aur[*]}"
+      "$h" -S --needed --noconfirm "${aur[@]}" || warn "AUR installation failed or was cancelled"
+    else
+      warn "Not in the repositories: ${aur[*]} — install with an AUR helper (paru/yay)."
+    fi
+  fi
+  # Refresh detection so --check and the summary are accurate.
+  MODULE=$(find_module || true)
+  missing_pkgs=()
+  have_lib libdbusmenu-glib.so.4 || missing_pkgs+=(libdbusmenu-glib)
+  have_lib libdbusmenu-gtk3.so.4 || missing_pkgs+=(libdbusmenu-gtk3)
+  [ -n "$MODULE" ] || missing_pkgs+=(appmenu-gtk-module)
+}
+
+# ---------------------------------------------------------------- check
+if [ "$MODE" = check ]; then
+  if [ "$gecko_present" = 1 ]; then
+    have_lib libdbusmenu-glib.so.4 && have_lib libdbusmenu-gtk3.so.4 \
+      && ok "libdbusmenu-glib/libdbusmenu-gtk3 present (Firefox/Thunderbird)" \
+      || bad "libdbusmenu-glib/libdbusmenu-gtk3 missing (Firefox/Thunderbird global menu)"
+  fi
+  if [ "$kicad_present" = 1 ]; then
+    [ -n "$MODULE" ] && ok "appmenu-gtk-module present (KiCad/GTK)" \
+      || bad "appmenu-gtk-module missing (KiCad/GTK global menu)"
+  fi
+  if [ "$firefox_present" = 1 ]; then
+    if has_profiles "${FIREFOX_BASES[@]}"; then
+      prefs_ok_any "${FIREFOX_BASES[@]}" && ok "Firefox global-menu prefs" || bad "Firefox global-menu prefs missing (run: xmactahoe globalmenu)"
+    else
+      say "· Firefox has no profile yet; start it once, then run: xmactahoe globalmenu"
+    fi
+  fi
+  if [ "$thunderbird_present" = 1 ]; then
+    if has_profiles "${THUNDERBIRD_BASES[@]}"; then
+      prefs_ok_any "${THUNDERBIRD_BASES[@]}" && ok "Thunderbird global-menu prefs" || bad "Thunderbird global-menu prefs missing (run: xmactahoe globalmenu)"
+    else
+      say "· Thunderbird has no profile yet; start it once, then run: xmactahoe globalmenu"
+    fi
+  fi
+  if [ "$kicad_present" = 1 ]; then
+    kicad_ok && ok "KiCad XWayland launchers" || bad "KiCad XWayland launchers missing (run: xmactahoe globalmenu)"
+  fi
+  if [ -n "$MODULE" ]; then
+    settings_ok && ok "GTK appmenu module enabled in settings.ini" || bad "GTK appmenu settings missing (run: xmactahoe globalmenu)"
+  fi
+  [ "$gecko_present" = 1 ] || [ "$kicad_present" = 1 ] || ok "no supported application installed (skipped)"
+  exit $(( BAD > 0 ))
+fi
+
+# ---------------------------------------------------------------- apply
+[ "$MODE" = install ] && install_packages
+
+# Recompute: a package installed above may have changed the module path.
+for base in "${FIREFOX_BASES[@]}"; do add_prefs "$base" "${GECKO_PREFS[@]}"; done
+for base in "${THUNDERBIRD_BASES[@]}"; do add_prefs "$base" "${GECKO_PREFS[@]}"; done
+apply_kicad
+apply_settings
+
+# ---------------------------------------------------------------- summary
+if [ "$gecko_present" = 1 ]; then
+  ok "Firefox/Thunderbird global-menu prefs applied"
+  if have_lib libdbusmenu-glib.so.4 && have_lib libdbusmenu-gtk3.so.4; then :; else
+    warn "libdbusmenu-glib/libdbusmenu-gtk3 missing: Firefox and Thunderbird cannot export their menu. Run: xmactahoe globalmenu --install"
+  fi
+fi
+if [ "$kicad_present" = 1 ]; then
+  ok "KiCad XWayland launchers applied"
+  [ -n "$MODULE" ] || warn "appmenu-gtk-module missing: KiCad cannot export its menu. Run: xmactahoe globalmenu --install"
+fi
+[ "$gecko_present" = 1 ] || [ "$kicad_present" = 1 ] || say "· No supported application installed, nothing to do."
+exit 0

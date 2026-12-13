@@ -145,6 +145,8 @@ page and run the `install.sh` inside it.
 | `xmactahoe auto on\|off` | Automatic light/dark by sunrise/sunset |
 | `xmactahoe dnd on\|off\|schedule` | Do Not Disturb |
 | `xmactahoe wallpaper NAME` | Change the wallpaper |
+| `xmactahoe thunderbird` | Apply the Thunderbird theme and global menu |
+| `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad global menu |
 | `xmactahoe restore` | Restore the pre-install configuration |
 | `xmactahoe uninstall` | Remove the theme |
 
@@ -157,6 +159,8 @@ xmactahoe-patches --check    # are the local patches in place?
 xmactahoe-patches            # restore patches after an update
 xmactahoe-panels status      # does every screen have a menu bar + dock?
 xmactahoe-round-corners 18   # set the corner radius
+xmactahoe-globalmenu --check # is the Firefox/Thunderbird/KiCad global menu complete?
+xmactahoe-globalmenu --install  # install the missing menu packages (sudo)
 ```
 
 ---
@@ -176,6 +180,25 @@ xmactahoe-round-corners 18   # set the corner radius
   both dark and light variants.
 - **Portable paths:** scripts and the panel template no longer hard-code a
   `/home/<user>` path.
+- **Global menu (Firefox/Thunderbird):** `libdbusmenu-glib` and
+  `libdbusmenu-gtk3` provide the menu transport; the
+  `widget.gtk.global-menu.enabled` and
+  `widget.gtk.global-menu.wayland.enabled` prefs are written to every profile.
+  On Wayland KWin's `org_kde_kwin_appmenu_manager` protocol is used.
+- **Global menu (KiCad):** wxWidgets uses a plain `GtkWindow`, which cannot
+  provide an application id on Wayland. KiCad is launched on XWayland through
+  wrappers in `~/.local/bin` and user-level `.desktop` overrides, so its menu
+  reaches the top panel.
+- **GTK3 transparency:** the MacTahoe theme left the content container of CSD
+  windows transparent, so wxWidgets tools such as KiCad showed the desktop
+  through their menu, tool and status bars. The `window > *` rule in
+  `~/.config/gtk-3.0/gtk.css` applies the theme background (light and dark) and
+  is re-applied after a variant switch.
+- **Thunderbird contrast:** the light theme uses `--gnome-*` variables instead
+  of fixed white text, keeping menu and tab labels readable.
+- **Light/dark application themes:** run `xmactahoe thunderbird` /
+  `xmactahoe globalmenu` to re-apply the Thunderbird userChrome theme and the
+  global-menu prefs; `xmactahoe doctor --fix` repairs what is missing.
 
 ---
 
@@ -188,9 +211,10 @@ xmactahoe-round-corners 18   # set the corner radius
 | `plasma/` | Look-and-feel packages, plasmoids, desktop theme |
 | `icons/`, `fonts/`, `wallpapers/`, `aurorae/`, `themes/`, `Kvantum/` | Visual assets |
 | `color-schemes/`, `konsole/`, `applications/`, `kio/` | Application themes |
-| `config/` | Theme-related default settings |
+| `config/` | Theme-related default settings (including the `gtk-3.0/gtk.css` transparency fix) |
 | `patches/` | Local QML/layout fixes preserved across updates |
-| `bin/`, `extra/` | The `xmactahoe` command and helper scripts |
+| `bin/`, `extra/` | The `xmactahoe` command and helper scripts (including the global menu) |
+| `extra/thunderbird/` | Thunderbird userChrome theme and contrast fix |
 | `kwin-effect/` | Rounded-corners effect built for KWin 6.8.4 |
 | `tools/` | Effect build and developer tools |
 | `docs/` | Screenshots |

@@ -1,0 +1,25 @@
+#!/bin/bash
+# Applies the MacTahoe Thunderbird theme (userChrome) to every Thunderbird
+# profile (native and Flatpak) and enables the KDE global menu for Thunderbird.
+# Creates a default profile first if Thunderbird has never been started.
+PKG=$(cat "$HOME/.config/xmactahoe/package-dir" 2>/dev/null); D="${PKG:+$PKG/extra}/thunderbird"; [ -d "$D" ] || D="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)/thunderbird"
+dirs=(); for c in "$HOME/.config/thunderbird" "$HOME/.thunderbird" "$HOME/.var/app/org.mozilla.Thunderbird/.thunderbird"; do [ -d "$c" ] && dirs+=("$c"); done
+if [ ${#dirs[@]} = 0 ] || ! ls "${dirs[0]}"/*.default* >/dev/null 2>&1; then
+  command -v thunderbird >/dev/null && { thunderbird -CreateProfile default >/dev/null 2>&1; dirs=(); for c in "$HOME/.config/thunderbird" "$HOME/.thunderbird"; do [ -d "$c" ] && dirs+=("$c"); done; }
+fi
+# Appends a pref to user.js, keeping the file valid when it does not end with a newline.
+add_pref() {
+  local p=$1 pref=$2
+  grep -q "\"$pref\"" "$p/user.js" 2>/dev/null && return 0
+  [ -f "$p/user.js" ] && [ -n "$(tail -c1 "$p/user.js")" ] && echo >> "$p/user.js"
+  echo "user_pref(\"$pref\", true); // XMacTahoe" >> "$p/user.js"
+}
+n=0
+for base in "${dirs[@]}"; do for p in "$base"/*.default*; do [ -d "$p" ] || continue
+  # keep the user's own chrome/ folder (restored by uninstall.sh); ours carries a .xmactahoe marker
+  if [ -d "$p/chrome" ] && [ ! -e "$p/chrome/.xmactahoe" ] && [ ! -e "$p/chrome.xmactahoe.bak" ]; then mv "$p/chrome" "$p/chrome.xmactahoe.bak"; fi
+  rm -rf "${p:?}/chrome"; mkdir -p "$p/chrome"; cp -r "$D/MacTahoe" "$D/customChrome.css" "$D/userChrome.css" "$D/userContent.css" "$p/chrome/"; touch "$p/chrome/.xmactahoe"
+  # Load the theme and export the XUL menu bar through DBusMenu / org_kde_kwin_appmenu.
+  for pref in 'toolkit.legacyUserProfileCustomizations.stylesheets' 'widget.gtk.global-menu.enabled' 'widget.gtk.global-menu.wayland.enabled'; do add_pref "$p" "$pref"; done
+  n=$((n+1)); done; done
+echo "✓ Thunderbird theme + global menu applied to $n profile(s) (restart Thunderbird)"

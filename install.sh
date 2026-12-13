@@ -161,6 +161,20 @@ else
 fi
 echo "✓ xmactahoe komutları hazır"
 
+# ------------------------------------------------------------------ global menu
+step "Küresel menü (Firefox, Thunderbird, KiCad)"
+if [ "$DRY" = 1 ]; then
+  echo "  [kuru çalışma] $HOME/.local/bin/xmactahoe-globalmenu --install"
+elif [ "${XMACTAHOE_SANDBOX:-0}" = 1 ]; then
+  "$HOME/.local/bin/xmactahoe-globalmenu" --quiet || true
+else
+  # libdbusmenu-* and appmenu-gtk-module are the menu transport; installing
+  # them is the only step of a normal install that may ask for the sudo
+  # password. It fails softly: the theme still installs without them.
+  "$HOME/.local/bin/xmactahoe-globalmenu" --install || true
+fi
+echo "✓ küresel menü hazırlandı"
+
 # ------------------------------------------------------------------ yerel yamalar
 step "Yerel düzeltmeler uygulanıyor (bildirim merkezi, panel, Flex.Hub, kppleMenu)"
 copy "$D"/patches/plasmoids/.     "$LS/plasma/plasmoids/"
@@ -191,7 +205,8 @@ echo "✓ tema değişimi ve yeni ekran servisleri etkin"
 # ------------------------------------------------------------------ kullanıcı ayarları
 if [ "$UPDATE" = 0 ]; then
 step "Kullanıcı ayarları geri yükleniyor"
-backup_cfg() { [ -f "$1" ] && cp "$1" "$1.xmactahoe.bak"; return 0; }
+# Kuru çalıştırmada da yedek alınmaz: hiçbir şey değiştirilmez.
+backup_cfg() { [ "$DRY" = 1 ] && return 0; [ -f "$1" ] && cp "$1" "$1.xmactahoe.bak"; return 0; }
 # Yalnızca tema ile ilgili dosyalar; kullanıcının kısayolları, pencere kuralları ve
 # ekran/panel geometrisi (kglobalshortcutsrc, kwinrulesrc, kwinrc, plasmashellrc) korunur.
 for f in kdeglobals plasmanotifyrc konsolerc katerc kwriterc dolphinrc; do
@@ -204,6 +219,9 @@ for v in gtk-3.0 gtk-4.0; do
   [ -f "$D/config/$v/settings.ini" ] || continue
   mkdir -p "$CFG/$v"; backup_cfg "$CFG/$v/settings.ini"; copy "$D/config/$v/settings.ini" "$CFG/$v/settings.ini"
 done
+# GTK3: keep wxWidgets windows (KiCad) opaque; xmactahoe-sync-variant re-applies
+# the rule after a variant switch in case KDE rewrites gtk.css.
+[ -f "$D/config/gtk-3.0/gtk.css" ] && { mkdir -p "$CFG/gtk-3.0"; backup_cfg "$CFG/gtk-3.0/gtk.css"; copy "$D/config/gtk-3.0/gtk.css" "$CFG/gtk-3.0/gtk.css"; }
 [ -f "$D/config/Kvantum/kvantum.kvconfig" ] && { mkdir -p "$CFG/Kvantum"; copy "$D/config/Kvantum/kvantum.kvconfig" "$CFG/Kvantum/"; }
 # temanın kendi durumu: vurgu rengi, cam, logo, Bildirim Merkezi, konum, kısayollar
 mkdir -p "$CFG/xmactahoe"
@@ -269,6 +287,7 @@ if [ "$APPLY" = 1 ]; then
   run plasma-apply-lookandfeel -a "$LNF" --resetLayout
   sleep 3
   run "$HOME/.local/bin/xmactahoe-sync-variant"
+  run "$HOME/.local/bin/xmactahoe-thunderbird"
   run "$HOME/.local/bin/xmactahoe-notification-popups"
   # Bildirim Merkezi menü çubuğunda (saatin yerine) - tema tercihine göre
   if [ "$(cat "$CFG/xmactahoe/center" 2>/dev/null)" = on ]; then

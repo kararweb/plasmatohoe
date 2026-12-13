@@ -1,0 +1,7 @@
+/* Thunderbird: dark the color palette for chrome-based content pages
+ * (about: pages, message reading panes, add-on settings, ...).
+ * Order matters: light.css is unconditional, dark.css is wrapped in
+ * @media (prefers-color-scheme: dark) so it wins on dark systems. */
+
+@import "MacTahoe/colors/light.css";
+@import "MacTahoe/colors/dark.css";

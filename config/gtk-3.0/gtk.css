@@ -1,0 +1,21 @@
+/*
+ * XMacTahoe: opaque window content for GTK3 applications.
+ *
+ * The MacTahoe GTK theme leaves the content container of CSD windows
+ * transparent. wxWidgets applications (KiCad, wxPython tools) draw their own
+ * surfaces, so their menu bar, toolbars, sidebars and status bar become fully
+ * transparent and the desktop shows through.
+ *
+ * Give the direct child of every window the theme background. @theme_bg_color
+ * resolves to the light or dark colour of the active GTK theme, so this works
+ * in both variants. Keep the selector broad ("window > *"): narrower selectors
+ * such as "window > box" do not match wxWidgets' custom GtkContainer.
+ *
+ * xmactahoe-sync-variant re-applies this rule after a light/dark switch,
+ * because KDE's GTK configuration can rewrite ~/.config/gtk-3.0/gtk.css.
+ */
+/* XMacTahoe: opaque window content */
+window > * {
+    background-color: @theme_bg_color;
+    background-image: none;
+}

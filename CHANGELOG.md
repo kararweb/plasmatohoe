@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.4.2 — 2026-12-13
+
+### Added
+- `xmactahoe-globalmenu` helper: applies the Firefox/Thunderbird DBusMenu
+  preferences, enables `appmenu-gtk-module` in the GTK3 settings and installs
+  KiCad XWayland launchers (`--check`, `--install`).
+- `xmactahoe-thunderbird`: ports the MacTahoe userChrome theme to Thunderbird
+  and applies it to every native/Flatpak profile.
+- `extra/thunderbird/`: the Thunderbird theme source, including the light-mode
+  contrast fix.
+- `xmactahoe thunderbird` and `xmactahoe globalmenu` commands; the doctor and
+  the updater call them too.
+
+### Fixed
+- **Firefox/Thunderbird global menu:** `libdbusmenu-glib`/`libdbusmenu-gtk3`
+  are installed when missing and the `widget.gtk.global-menu.*` prefs are
+  written to every profile, so the menu bar reaches KDE's top panel on Wayland.
+- **KiCad global menu:** wxWidgets windows have no Wayland application id;
+  wrappers and user-level desktop entries run KiCad on XWayland so the menu is
+  exported.
+- **Transparent wxWidgets windows:** the theme's transparent content container
+  made KiCad's menu/tool/status bars see through. `config/gtk-3.0/gtk.css`
+  (`window > *`) applies the theme background in both variants and
+  `xmactahoe-sync-variant` re-applies it after a light/dark switch.
+- **Thunderbird light-mode contrast:** fixed white text is replaced with the
+  `--gnome-*` variables, keeping menus and tabs readable.
+- **Uninstall:** removes the Thunderbird theme, global-menu prefs, GTK3 rule and
+  KiCad launchers, restoring any pre-install files from `.xmactahoe.bak`.
+
 ## 2.4.1 — 2025-12-08
 
 ### Added

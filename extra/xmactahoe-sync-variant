@@ -67,6 +67,21 @@ for v in gtk-3.0 gtk-4.0; do
     grep -q "^${kv%%=*}=" "$f" && sed -i "s/^${kv%%=*}=.*/$kv/" "$f" || echo "$kv" >> "$f"
   done
 done
+# GTK3: wxWidgets tools (KiCad) draw their own surfaces; the MacTahoe theme's
+# transparent content container makes their menu/tool/status bars see-through.
+# Some KDE runs rewrite gtk.css, so re-apply the rule whenever it is missing.
+GC="$HOME/.config/gtk-3.0/gtk.css"
+mkdir -p "$HOME/.config/gtk-3.0"
+if ! grep -q 'XMacTahoe: opaque window content' "$GC" 2>/dev/null; then
+  {
+    [ -s "$GC" ] && echo
+    echo '/* XMacTahoe: opaque window content (wxWidgets/KiCad) */'
+    echo 'window > * {'
+    echo '    background-color: @theme_bg_color;'
+    echo '    background-image: none;'
+    echo '}'
+  } >> "$GC"
+fi
 # GTK 2 (legacy apps): keep the theme and icon set in step with the variant
 GRC="$HOME/.gtkrc-2.0"
 if [ -f "$GRC" ]; then

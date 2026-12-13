@@ -17,6 +17,8 @@
 #   wallpaper NAME          XMacTahoe | XMacTahoe-Liuice
 #   logo tahoe|apple|status menu-bar and splash logo (apple = downloaded Apple logo, personal use)
 #   firefox | flatpak       apply the Firefox theme / Flatpak overrides
+#   thunderbird             apply the Thunderbird theme + global menu
+#   globalmenu [--check|--install]  Firefox/Thunderbird/KiCad global menu
 #   ghostty [--remove]      Ghostty: theme title bar, XMacTahoe palettes, tabs only when needed
 #   chrome [--classic]      Chrome in GTK mode: MacTahoe traffic lights in the tab strip (quit Chrome first)
 #   rules                   remove the forced title-bar rules of versions 1.6.0-1.8.1
@@ -51,6 +53,8 @@ case "$cmd" in
   logo)     "$E/xmactahoe-logo" "${1:-status}" ;;
   wallpaper) plasma-apply-wallpaperimage "$HOME/.local/share/wallpapers/${1:-XMacTahoe}" ;;
   firefox)  "$E/xmactahoe-firefox" ;;
+  thunderbird) "$E/xmactahoe-thunderbird" ;;
+  globalmenu)  "$E/xmactahoe-globalmenu" "$@" ;;
   chrome)   "$E/xmactahoe-chrome" "$@" ;;
   ghostty)  "$E/xmactahoe-ghostty" "$@" ;;
   flatpak)  "$E/xmactahoe-flatpak" ;;
@@ -61,5 +65,5 @@ case "$cmd" in
   restore)  "$PKG/uninstall.sh" --restore ;;
   uninstall) "$PKG/uninstall.sh" "$@" ;;
   version)  cat "$PKG/VERSION" ;;
-  *) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

@@ -177,8 +177,8 @@ if [ "$APPLY" = 1 ]; then
   if [ "$ROUND" = 1 ] && [ "$FEDORA" = 1 ]; then echo "→ Rounded window corners (KWin effect) ..."; "$HOME/.local/bin/xmactahoe-round-corners" || true; fi
   "$HOME/.local/bin/xmactahoe-panels" clone --quiet || true   # a screen connected after the layout was exported
   [ "$(cat "$HOME/.config/xmactahoe/center" 2>/dev/null)" = on ] && "$HOME/.local/bin/xmactahoe-center" on >/dev/null
-  echo "→ Firefox and Ghostty themes, Flatpak overrides, Control Center buttons, old title-bar rules ..."
-  for s in firefox ghostty flatpak window-rules flexhub-controls; do "$HOME/.local/bin/xmactahoe-$s" >/dev/null 2>&1 || echo "⚠ xmactahoe-$s failed (run it again later)"; done
+  echo "→ Firefox/Thunderbird themes, global menu, Ghostty, Flatpak overrides, Control Center buttons, old title-bar rules ..."
+  for s in firefox thunderbird globalmenu ghostty flatpak window-rules flexhub-controls; do "$HOME/.local/bin/xmactahoe-$s" >/dev/null 2>&1 || echo "⚠ xmactahoe-$s failed (run it again later)"; done
   echo "→ AppGrid shortcuts (Meta = grid, Alt+Space = compact) ..."
   wait_plasma; sleep 3; "$HOME/.local/bin/kde-desktop-repair" --no-backup || echo "⚠ run later: kde-desktop-repair"
 fi

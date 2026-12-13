@@ -44,6 +44,14 @@ for base in "$CFG/mozilla/firefox" "$HOME/.mozilla/firefox" "$HOME/.var/app/org.
     [ -f "$p/user.js" ] && sed -i -e '/\/\/ XMacTahoe$/d' -e '/"toolkit.legacyUserProfileCustomizations.stylesheets", true);$/d' "$p/user.js"
   done
 done
+# Thunderbird theme + global menu: same rules as Firefox
+for base in "$CFG/thunderbird" "$HOME/.thunderbird" "$HOME/.var/app/org.mozilla.Thunderbird/.thunderbird"; do
+  for p in "$base"/*.default*; do [ -d "$p" ] || continue
+    if [ -e "$p/chrome/.xmactahoe" ] || [ -d "$p/chrome/MacTahoe" ]; then rm -rf "${p:?}/chrome"; fi
+    [ -d "$p/chrome.xmactahoe.bak" ] && mv "$p/chrome.xmactahoe.bak" "$p/chrome"
+    [ -f "$p/user.js" ] && sed -i -e '/\/\/ XMacTahoe$/d' "$p/user.js"
+  done
+done
 if [ "$GLOBAL" = 1 ] && command -v flatpak >/dev/null 2>&1; then
   flatpak override --user --unset-env=GTK_THEME --unset-env=XCURSOR_THEME --nofilesystem=xdg-config/gtk-3.0 --nofilesystem=xdg-config/gtk-4.0 --nofilesystem="$HOME/.themes" --nofilesystem="$HOME/.local/share/icons" --nofilesystem="$HOME/.icons" 2>/dev/null
 fi
@@ -86,6 +94,8 @@ else
   k --file kdeglobals --group KDE --key widgetStyle Breeze
   for v in Dark Light; do [ "$(kreadconfig6 --file kdeglobals --group KDE --key "Default${v}LookAndFeel" 2>/dev/null)" = "XMacTahoe.$v" ] && k --file kdeglobals --group KDE --key "Default${v}LookAndFeel" --delete; done
   for v in gtk-3.0 gtk-4.0; do f="$CFG/$v/settings.ini"; [ -f "$f" ] && sed -i 's/^gtk-theme-name=.*/gtk-theme-name=Breeze/; s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=breeze-dark/; s/^gtk-cursor-theme-name=.*/gtk-cursor-theme-name=breeze_cursors/' "$f"; done
+  # GTK3 window-content fix (KiCad): restore a pre-install gtk.css, otherwise drop ours
+  if [ -f "$CFG/gtk-3.0/gtk.css.xmactahoe.bak" ]; then mv "$CFG/gtk-3.0/gtk.css.xmactahoe.bak" "$CFG/gtk-3.0/gtk.css"; else rm -f "$CFG/gtk-3.0/gtk.css"; fi
   rm -f "$CFG/gtk-4.0/gtk.css" "$CFG/gtk-4.0/gtk-dark.css"; rm -rf "$CFG/gtk-4.0/assets" "$CFG/gtk-4.0/windows-assets"
   g gsettings set org.gnome.desktop.interface gtk-theme Breeze 2>/dev/null; g gsettings set org.gnome.desktop.interface icon-theme breeze-dark 2>/dev/null
 fi
@@ -94,6 +104,18 @@ g gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.
 [ -x "$BIN/xmactahoe-finder" ] && g "$BIN/xmactahoe-finder" off >/dev/null 2>&1
 [ -x "$BIN/xmactahoe-keys" ] && g "$BIN/xmactahoe-keys" linux >/dev/null 2>&1
 rm -f "$BIN"/xmactahoe "$BIN"/xmactahoe-* "$BIN/kde-desktop-repair" "$LS/applications/xmactahoe-appgrid.desktop" "$LS"/kio/servicemenus/xmactahoe-*.desktop
+# KiCad global-menu launchers: restore the pre-install wrapper or remove ours
+for w in kicad eeschema pcbnew gerbview bitmap2component pcb_calculator; do
+  w="$BIN/$w"
+  [ -f "$w" ] && grep -q 'XMacTahoe' "$w" || continue
+  if [ -f "$w.xmactahoe.bak" ]; then mv "$w.xmactahoe.bak" "$w"; else rm -f "$w"; fi
+done
+for d in "$LS"/applications/org.kicad.*.desktop; do
+  [ -f "$d" ] || continue
+  grep -q '^X-XMacTahoe=true' "$d" || continue
+  if [ -f "$d.xmactahoe.bak" ]; then mv "$d.xmactahoe.bak" "$d"; else rm -f "$d"; fi
+done
+command -v kbuildsycoca6 >/dev/null 2>&1 && g kbuildsycoca6 --noincremental >/dev/null 2>&1
 if [ "$KEEP" = 0 ]; then
   echo "→ Removing files ..."
   rm -rf "$LS"/plasma/look-and-feel/XMacTahoe.* "$LS"/plasma/desktoptheme/XMacTahoe-* "$LS"/color-schemes/XMacTahoe*.colors \

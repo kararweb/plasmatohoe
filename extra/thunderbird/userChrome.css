@@ -1,0 +1,17 @@
+/*------------------------USAGE----------------------------
+ * Remove "/*" at the begining of "@import" line to ENABLE.
+ * Add "/*" at the begining of "@import" line to DISABLE.
+ *
+ * Thunderbird port of the MacTahoe theme used by Firefox, so that
+ * the mail client matches the rest of the XMacTahoe desktop theme.
+ */
+
+@import "MacTahoe/theme.css";        /**/
+
+/* Thunderbird-specific integration (toolbars, tabs, trees, message pane). */
+@import "MacTahoe/thunderbird.css";  /**/
+
+/* Solid menus version. */
+/*@import "MacTahoe/solid-menus.css"; /**/
+
+/* Import your custom stylesheet */

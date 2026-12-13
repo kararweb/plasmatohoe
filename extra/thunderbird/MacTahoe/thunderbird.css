@@ -1,0 +1,322 @@
+/* Thunderbird-specific additions for the MacTahoe theme.
+ * Imported from userChrome.css right after the shared MacTahoe parts,
+ * so every --gnome-* variable below is already defined by
+ * colors/light.css + colors/dark.css (choosen by prefers-color-scheme).
+ * Goal: the mail window looks exactly like the rest of the XMacTahoe
+ * desktop theme (toolbars, tabs, trees, popovers, status bar). */
+
+:root {
+	/* Accent matching the MacTahoe GTK theme (gtk-3.0 selected_bg_color). */
+	--tb-accent-color: #0088ff;
+	--tb-accent-hover-color: #0a84ff;
+	--tb-toolbar-bg: var(--gnome-toolbar-background, #373737);
+	--tb-toolbar-color: var(--gnome-toolbar-color, #ffffff);
+	--tb-toolbar-border: var(--gnome-toolbar-border-color, #070707);
+	--tb-view-bg: var(--gnome-content-box-background, #2b2b2b);
+	--tb-view-color: var(--gnome-content-page-color, #fdfdfd);
+	--tb-page-bg: var(--gnome-content-page-background, #1d1d1d);
+	--tb-headerbar-bg: var(--gnome-headerbar-background, #373737);
+	--tb-tabstrip-bg: var(--gnome-tabstoolbar-background, #1e1e1e);
+	--tb-sidebar-bg: var(--gnome-sidebar-background, #3b3b3b);
+	--tb-menu-bg: var(--gnome-popover-background, rgba(51, 51, 51, 0.95));
+	--tb-menu-border: var(--gnome-popover-border-color, rgba(0, 0, 0, 0.75));
+	--tb-menu-shadow: var(--gnome-popover-shadow, 0 5px 8px rgba(0, 0, 0, 0.3));
+}
+
+/* Window --------------------------------------------------------------- */
+
+#messengerWindow,
+#messengerBody,
+#tabmail-container,
+#tabmail-tabbox,
+#tabpanelcontainer {
+	background: var(--tb-page-bg);
+	color: var(--tb-toolbar-color);
+}
+
+/* Toolboxes, titlebar, menubar, toolbars, status bar -------------------- */
+
+#navigation-toolbox,
+#titlebar,
+#toolbar-menubar,
+#tabs-toolbar,
+#spacesToolbar,
+#spaces-toolbar-element,
+#chat-view-toolbox,
+#event-toolbox,
+#agenda-toolbar,
+#today-pane-toolbar,
+#folderPaneHeaderBar,
+#threadPaneHeaderBar,
+#status-bar,
+#statusTextBox,
+#categoryResults {
+	color: var(--tb-toolbar-color);
+	background: var(--tb-toolbar-bg) !important;
+	border-bottom: none;
+}
+
+#toolbar-menubar {
+	border-bottom: 1px solid var(--tb-toolbar-border);
+}
+
+#status-bar {
+	border-top: 1px solid var(--tb-toolbar-border);
+}
+
+#messengerWindow:-moz-window-inactive #navigation-toolbox,
+#messengerWindow:-moz-window-inactive #titlebar,
+#messengerWindow:-moz-window-inactive #toolbar-menubar,
+#messengerWindow:-moz-window-inactive #spacesToolbar,
+#messengerWindow:-moz-window-inactive #tabs-toolbar {
+	background: var(--gnome-inactive-toolbar-background) !important;
+}
+
+/* Menubar items */
+#mail-menubar > menu {
+	color: var(--tb-toolbar-color);
+	border-radius: 5px;
+}
+
+#mail-menubar > menu[_moz-menuactive="true"] {
+	background: var(--gnome-headerbar-button-hover-background);
+}
+
+/* Appmenu (hamburger) panel -------------------------------------------- */
+
+#appMenu-popup,
+#appMenu-multiView,
+#appMenu-mainView,
+#appMenu-secondaryView,
+.PanelUI-subView {
+	background: var(--tb-menu-bg);
+	color: var(--tb-toolbar-color);
+	border: 1px solid var(--tb-menu-border);
+	border-radius: 12px;
+	box-shadow: var(--tb-menu-shadow);
+}
+
+#appMenu-popup {
+	padding: 6px;
+}
+
+#appMenu-popup toolbarbutton,
+#appMenu-popup .subviewbutton {
+	border-radius: 8px;
+	color: var(--tb-toolbar-color);
+}
+
+#appMenu-popup toolbarbutton:hover,
+#appMenu-popup .subviewbutton:hover {
+	background: var(--gnome-button-hover-background);
+}
+
+/* Tabs (tabmail) -------------------------------------------------------- */
+
+#tabmail-tabs,
+#tabmail-arrowscrollbox {
+	background: var(--tb-tabstrip-bg);
+}
+
+.tabmail-tab {
+	color: var(--gnome-tabbar-tab-color, #909090);
+	background: var(--gnome-tabbar-tab-background, rgba(255, 255, 255, 0.02));
+	border-radius: 8px 8px 0 0;
+	border: none;
+	margin: 0;
+	padding: 6px 10px 5px;
+	transition: background 120ms ease, color 120ms ease;
+}
+
+.tabmail-tab:hover:not([selected="true"]) {
+	background: var(--gnome-tabbar-tab-hover-background);
+	color: var(--gnome-tabbar-tab-hover-color);
+}
+
+.tabmail-tab[selected="true"] {
+	color: var(--gnome-tabbar-tab-active-color, #ffffff);
+	background: var(--gnome-tabbar-tab-active-background, linear-gradient(to bottom, #4d4d4d, var(--tb-headerbar-bg)));
+	box-shadow: var(--gnome-tabbar-tab-box-shadow);
+}
+
+.tabmail-tab .tab-icon-image,
+.tabmail-tab .tab-icon-box image {
+	-moz-context-properties: fill;
+	fill: currentColor;
+}
+
+/* Folder pane ----------------------------------------------------------- */
+
+#folderPane,
+#folderTree {
+	background: var(--tb-sidebar-bg);
+	color: var(--gnome-toolbar-color, #e8e8e8);
+}
+
+#folderTree li {
+	color: var(--gnome-toolbar-color, #e8e8e8);
+	border-radius: 6px;
+	margin: 1px 4px;
+	padding: 2px 4px;
+}
+
+#folderTree li:hover {
+	background: var(--gnome-button-hover-color, rgba(255, 255, 255, 0.07));
+}
+
+#folderTree li[selected="true"],
+#folderTree li[aria-selected="true"] {
+	background: var(--tb-accent-color);
+	color: #ffffff;
+}
+
+#folderTree li[selected="true"] .name,
+#folderTree li[aria-selected="true"] .name {
+	color: #ffffff;
+}
+
+#folderPaneSplitter {
+	background: var(--tb-toolbar-border);
+	min-width: 1px;
+}
+
+/* Thread pane (message list) -------------------------------------------- */
+
+#threadPane,
+#threadTree {
+	background: var(--tb-view-bg);
+	color: var(--tb-view-color);
+}
+
+#threadTree treechildren {
+	background-color: transparent;
+	color: var(--tb-view-color);
+}
+
+#threadTree treechildren::-moz-tree-row {
+	background-color: transparent;
+	border: none;
+}
+
+#threadTree treechildren::-moz-tree-row(even) {
+	background-color: var(--gnome-tabbar-tab-hover-background, rgba(255, 255, 255, 0.025));
+}
+
+#threadTree treechildren::-moz-tree-row(selected) {
+	background-color: var(--tb-accent-color);
+}
+
+#threadTree treechildren::-moz-tree-row(selected, current, focus) {
+	background-color: var(--tb-accent-hover-color);
+}
+
+#threadTree treechildren::-moz-tree-cell-text {
+	color: var(--tb-view-color);
+}
+
+#threadTree treechildren::-moz-tree-cell-text(selected) {
+	color: #ffffff;
+}
+
+#threadTree treecol,
+#threadTree .treecol-image {
+	color: var(--gnome-toolbar-color, #c8c8c8);
+}
+
+#threadTree treecol:hover {
+	background: var(--gnome-button-hover-color, rgba(255, 255, 255, 0.06));
+}
+
+/* Splitter between thread pane and message pane */
+#messagePaneSpl {
+	background: var(--tb-toolbar-border);
+	min-width: 1px;
+}
+
+/* Quick filter bar & search field --------------------------------------- */
+
+#quick-filter-bar,
+#quickFilterBarContainer,
+#qfb-results-message {
+	background: var(--tb-toolbar-bg);
+	color: var(--tb-toolbar-color);
+}
+
+#qfb-qs-textbox,
+search-bar {
+	background: var(--gnome-urlbar-background, #303030);
+	color: var(--gnome-urlbar-color, #ffffff);
+	border: 1px solid var(--gnome-urlbar-border-color, #181818);
+	border-radius: 9px;
+	box-shadow: var(--gnome-urlbar-box-shadow);
+	padding: 2px 8px;
+}
+
+#quick-filter-bar toolbarbutton {
+	-moz-context-properties: fill;
+	fill: currentColor;
+}
+
+/* Message reading area --------------------------------------------------- */
+
+#messagePane,
+#messageBrowser,
+#multiMessageBrowser,
+#webBrowser,
+#accountCentralBrowser {
+	background: var(--tb-page-bg);
+	color: var(--tb-view-color);
+}
+
+#messageHeaderView {
+	background: var(--tb-headerbar-bg);
+	color: var(--tb-view-color);
+	border-bottom: 1px solid var(--tb-toolbar-border);
+}
+
+#messageHeaderView .message-header-row,
+#messageHeaderView .header-name {
+	color: var(--tb-toolbar-color);
+}
+
+#messageNotificationBox {
+	background: transparent;
+}
+
+/* Today pane & calendar -------------------------------------------------- */
+
+#today-pane-panel {
+	background: var(--tb-view-bg);
+	color: var(--tb-view-color);
+}
+
+/* Notification bars ------------------------------------------------------- */
+
+notificationbox .notificationbox-stack,
+notificationbox {
+	background: var(--tb-toolbar-bg);
+	color: var(--tb-toolbar-color);
+}
+
+/* Dialogs & popupi general ------------------------------------------------ */
+
+dialog,
+#messengerWindow dialog,
+window#abContactsPanel {
+	background: var(--tb-toolbar-bg);
+	color: var(--tb-toolbar-color);
+}
+
+/* Tree selection in address book and searches */
+treechildren::-moz-tree-row(selected) {
+	background-color: var(--tb-accent-color);
+}
+
+treechildren::-moz-tree-cell-text(selected) {
+	color: #ffffff;
+}
+
+/* Statusbar icons */
+#status-bar toolbarbutton .toolbarbutton-icon {
+	fill: currentColor;
+}

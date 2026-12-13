@@ -127,7 +127,10 @@ xmactahoe doctor             # her şey OK olmalı
 | `--update` | Mevcut kurulumun üzerine güncelleme modunda kurar |
 
 > Kurulum **yalnızca kullanıcı dizinine** yazar (`~/.local`, `~/.config`).
-> `--root` dışında sudo gerekmez; betiği doğrudan `sudo` ile çalıştırmayın.
+> Tek istisna küresel menü için gereken iki küçük pakettir
+> (`libdbusmenu-*`, `appmenu-gtk-module`); eksiklerse kurulum bunları sudo ile
+> kurmayı dener. `--root` Plymouth ve giriş ekranı içindir; betiği doğrudan
+> `sudo` ile çalıştırmayın.
 
 **İkonlar ve çevrimdışı kurulum:** ikon teması 422 MB ve ~90.000 dosya olduğu
 için git deposunda tutulmaz. `install.sh` ilk çalıştırmada `fetch-icons.sh` ile
@@ -153,6 +156,8 @@ içindeki `install.sh` dosyasını çalıştırın.
 | `xmactahoe auto on\|off` | Gün doğumu/gün batımına göre otomatik tema |
 | `xmactahoe dnd on\|off\|schedule` | Rahatsız etmeyin |
 | `xmactahoe wallpaper NAME` | Duvar kağıdını değiştirir |
+| `xmactahoe thunderbird` | Thunderbird temasını ve küresel menüyü uygular |
+| `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad küresel menüsü |
 | `xmactahoe restore` | Kurulum öncesi ayarlara döner |
 | `xmactahoe uninstall` | Temayı kaldırır |
 
@@ -165,6 +170,8 @@ xmactahoe-patches --check    # yerel yamalar yerinde mi?
 xmactahoe-patches            # güncelleme sonrası yamaları geri yükler
 xmactahoe-panels status      # her ekranın menü çubuğu + dock'u var mı?
 xmactahoe-round-corners 18   # yuvarlatma yarıçapını ayarlar
+xmactahoe-globalmenu --check # Firefox/Thunderbird/KiCad küresel menüsü tam mı?
+xmactahoe-globalmenu --install  # eksik menü paketlerini kurar (sudo)
 ```
 
 ---
@@ -183,6 +190,24 @@ xmactahoe-round-corners 18   # yuvarlatma yarıçapını ayarlar
   düzeltildi; panel şablonu hem koyu hem açık temada geçerli.
 - **Taşınabilir yollar:** Betikler ve panel şablonu `/home/kullanıcı` yoluna
   sabit değil; `$HOME` kullanıyor.
+- **Küresel menü (Firefox/Thunderbird):** `libdbusmenu-glib` ve
+  `libdbusmenu-gtk3` menü taşımasını sağlar; `widget.gtk.global-menu.enabled`
+  ve `widget.gtk.global-menu.wayland.enabled` tercihleri tüm profillere yazılır.
+  Wayland'da KWin'in `org_kde_kwin_appmenu_manager` protokolü kullanılır.
+- **Küresel menü (KiCad):** wxWidgets düz bir `GtkWindow` kullandığı için
+  Wayland'da uygulama kimliği veremiyor. KiCad, `~/.local/bin` sarmalayıcıları
+  ve kullanıcı düzeyi `.desktop` kısayollarıyla XWayland üzerinde başlatılır;
+  menü böylece üst panelde görünür.
+- **GTK3 şeffaflığı:** MacTahoe teması CSD pencerelerinin içerik kabını saydam
+  bırakıyordu; KiCad gibi wxWidgets uygulamalarında menü, araç çubuğu ve durum
+  çubuğu masaüstünü gösteriyordu. `~/.config/gtk-3.0/gtk.css` içindeki
+  `window > *` kuralı temanın arka plan rengini verir (açık/koyu uyumlu) ve
+  varyant değişiminden sonra yeniden uygulanır.
+- **Thunderbird kontrastı:** Açık temada sabit beyaz metin yerine
+  `--gnome-*` değişkenleri kullanılıyor; menü ve sekme yazıları okunabilir.
+- **Açık/koyu uygulama temaları:** Thunderbird userChrome teması ve küresel
+  menü tercihleri `xmactahoe thunderbird` / `xmactahoe globalmenu` ile
+  yeniden uygulanabilir; `xmactahoe doctor --fix` eksikleri onarır.
 
 ---
 
@@ -195,9 +220,10 @@ xmactahoe-round-corners 18   # yuvarlatma yarıçapını ayarlar
 | `plasma/` | Look-and-feel, plasmoid'ler, desktop theme |
 | `icons/`, `fonts/`, `wallpapers/`, `aurorae/`, `themes/`, `Kvantum/` | Görsel varlıklar |
 | `color-schemes/`, `konsole/`, `applications/`, `kio/` | Uygulama temaları |
-| `config/` | Tema ile ilgili varsayılan ayarlar |
+| `config/` | Tema ile ilgili varsayılan ayarlar (`gtk-3.0/gtk.css` şeffaflık düzeltmesi dahil) |
 | `patches/` | Güncelleme sonrası korunacak yerel QML/panel düzeltmeleri |
-| `bin/`, `extra/` | `xmactahoe` komutu ve yardımcı betikler |
+| `bin/`, `extra/` | `xmactahoe` komutu ve yardımcı betikler (küresel menü dahil) |
+| `extra/thunderbird/` | Thunderbird userChrome teması ve kontrast düzeltmesi |
 | `kwin-effect/` | KWin 6.8.4 için derlenmiş yuvarlatılmış köşe efekti |
 | `tools/` | Efekt derleme ve geliştirici araçları |
 | `docs/` | Ekran görüntüleri |
