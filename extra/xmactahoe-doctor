@@ -12,6 +12,13 @@ v=$(sed -n 's/^theme=//p' "$HOME/.config/Kvantum/kvantum.kvconfig" 2>/dev/null);
 v=$(sed -n 's/^gtk-theme-name=//p' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null); [ "$v" = "$GT" ] && ok "GTK $v" || { ko "GTK '$v' (expected $GT)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
 # GTK3: wxWidgets windows (KiCad) need an opaque content container
 grep -q 'XMacTahoe: opaque window content' "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null && ok "GTK3 opaque window content (KiCad)" || { ko "GTK3 window-content fix missing (transparent KiCad menus)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
+# X11 GTK (KiCad on XWayland) reads the theme from XSETTINGS, not settings.ini.
+# KDE's gtkconfig sometimes leaves Net/ThemeName stale after a variant switch.
+XSC="$HOME/.config/xsettingsd/xsettingsd.conf"
+if [ -f "$XSC" ]; then
+  xv=$(sed -n 's/^Net\/ThemeName "\(.*\)"/\1/p' "$XSC" | head -1)
+  [ "$xv" = "$GT" ] && ok "XSETTINGS theme $xv" || { ko "XSETTINGS theme '$xv' (expected $GT, X11 GTK apps stay on the wrong variant)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-sync-variant"; }
+fi
 # Global menu: Gecko prefs, appmenu-gtk-module and the KiCad XWayland launchers
 if [ -x "$HOME/.local/bin/xmactahoe-globalmenu" ]; then
   if "$HOME/.local/bin/xmactahoe-globalmenu" --check --quiet >/dev/null 2>&1; then

@@ -82,6 +82,31 @@ if ! grep -q 'XMacTahoe: opaque window content' "$GC" 2>/dev/null; then
     echo '}'
   } >> "$GC"
 fi
+# X11 GTK applications (KiCad on XWayland, every GTK3 X11 client) do NOT read
+# ~/.config/gtk-3.0/settings.ini for the theme: the XSETTINGS daemon wins.
+# KDE's gtkconfig module writes ~/.config/xsettingsd/xsettingsd.conf, but it
+# leaves the theme name stale on a variant switch (the icon theme is updated),
+# so the whole X11 half of the desktop stays dark while Wayland turns light.
+# Rewrite the keys here and reload the daemon.
+XSC="$HOME/.config/xsettingsd/xsettingsd.conf"
+if [ -f "$XSC" ]; then
+  set_xs() {
+    local key=$1 val=$2
+    if grep -q "^$key " "$XSC"; then sed -i "s|^$key .*|$key \"$val\"|" "$XSC"; else printf '%s "%s"\n' "$key" "$val" >> "$XSC"; fi
+  }
+  set_xs Net/ThemeName "$GTKTHEME"
+  set_xs Net/IconThemeName "$ICONS"
+  set_xs Gtk/CursorThemeName "XMacTahoe-cursors"
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user reload-or-restart xsettingsd.service >/dev/null 2>&1 || true
+  fi
+  # ensure the running daemon picked it up (non-systemd case)
+  if pgrep -x xsettingsd >/dev/null 2>&1; then
+    pkill -HUP -x xsettingsd 2>/dev/null || true
+  fi
+  logger -t xmactahoe "variant $PKG: XSETTINGS theme=$GTKTHEME icons=$ICONS" 2>/dev/null || true
+fi
+
 # GTK 2 (legacy apps): keep the theme and icon set in step with the variant
 GRC="$HOME/.gtkrc-2.0"
 if [ -f "$GRC" ]; then
