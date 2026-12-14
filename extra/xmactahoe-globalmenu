@@ -11,9 +11,13 @@
 #     export them on X11, not on Wayland.
 #   * GTK applications in general: appmenu-gtk-module must be installed and
 #     loaded through ~/.config/gtk-3.0/settings.ini.
+#   * VS Code / VSCodium / Cursor (Electron): Electron only exports its Linux
+#     menu through the X11 AppMenu registrar, so the window must run on
+#     XWayland (--ozone-platform=x11) and VS Code must keep a native menu bar
+#     (window.titleBarStyle). The helper writes both.
 #
 # Usage: xmactahoe-globalmenu [--check|--status] [--install] [--quiet]
-#   (default)   apply the preferences, GTK settings and KiCad wrappers
+#   (default)   apply preferences, GTK settings, KiCad wrappers, VS Code config
 #   --check     report what is missing; exit 1 when something needs fixing
 #   --install   install the required Arch/CachyOS packages with sudo (or AUR)
 set -uo pipefail
@@ -24,7 +28,7 @@ for a in "$@"; do
     --check|--status) MODE=check ;;
     --install) MODE=install ;;
     --quiet) QUIET=1 ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 1 ;;
   esac
 done
@@ -225,6 +229,109 @@ kicad_ok() {
   return 0
 }
 
+# --------------------------------------------------------- VS Code (Electron)
+# Electron's Linux menu bridge (global_menu_bar_registrar_x11) registers the
+# menu with com.canonical.AppMenu.Registrar under an *X11 window id*. Native
+# Wayland has no xid, and Electron does not implement KDE's
+# org_kde_kwin_appmenu protocol yet, so kded logs
+#   Error changing property "_KDE_NET_WM_APPMENU_SERVICE_NAME" on window 1
+# and the panel stays empty. The window must run on XWayland, and VS Code must
+# hand a menu to Electron at all: with the default custom title bar VS Code
+# draws the menu in HTML and sets no native menu (vscode#283522).
+vscode_dir() {
+  local d
+  for d in "Code" "Code - OSS" "VSCodium" "Cursor"; do
+    [ -d "$HOME/.config/$d" ] && { echo "$d"; return 0; }
+  done
+  if command -v codium >/dev/null 2>&1; then echo "VSCodium"
+  elif command -v cursor >/dev/null 2>&1; then echo "Cursor"
+  elif [ -e /usr/share/applications/code-oss.desktop ]; then echo "Code - OSS"
+  elif command -v code >/dev/null 2>&1; then echo "Code"
+  fi
+}
+
+vscode_flags_file() {
+  case "$1" in
+    VSCodium) echo codium-flags.conf ;;
+    Cursor)   echo cursor-flags.conf ;;
+    *)        echo code-flags.conf ;;
+  esac
+}
+
+VSCODE_DIR=$(vscode_dir || true)
+if [ -n "$VSCODE_DIR" ]; then vscode_present=1; else vscode_present=0; fi
+VSCODE_SETTINGS="$HOME/.config/${VSCODE_DIR:-Code}/User/settings.json"
+VSCODE_FLAGS="$HOME/.config/$(vscode_flags_file "${VSCODE_DIR:-Code}")"
+
+# settings.json is JSONC (comments, trailing commas): touch only the two
+# application-scope keys and leave the rest of the file as it is.
+set_vscode_settings() {
+  python3 - "$VSCODE_SETTINGS" <<'PY'
+import os, re, sys
+path = sys.argv[1]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+try:
+    text = open(path, encoding="utf-8").read()
+except FileNotFoundError:
+    text = ""
+original = text
+pairs = (("window.titleBarStyle", "native"), ("window.menuStyle", "inherit"))
+missing = []
+for key, value in pairs:
+    pat = re.compile(r'^([ \t]*)"' + re.escape(key) + r'"[ \t]*:[ \t]*"[^"]*"', re.M)
+    m = pat.search(text)
+    if m:
+        text = text[:m.start()] + m.group(1) + '"' + key + '": "' + value + '"' + text[m.end():]
+    else:
+        missing.append((key, value))
+if missing:
+    block = ",\n".join(f'  "{k}": "{v}"' for k, v in missing)
+    if not text.strip() or re.fullmatch(r'\s*\{\s*\}\s*', text):
+        text = "{\n" + block + "\n}\n"
+    else:
+        m = re.search(r'^[ \t]*\{', text, re.M)
+        if m:
+            insert = "".join(f'\n  "{k}": "{v}",' for k, v in missing)
+            text = text[:m.end()] + insert + text[m.end():]
+        else:
+            text = "{\n" + block + "\n}\n" + text
+if text != original:
+    open(path, "w", encoding="utf-8").write(text)
+PY
+}
+
+# The Arch/AUR `code` wrapper reads ~/.config/code-flags.conf and appends the
+# flags to the Electron command line. The marker lets uninstall.sh drop exactly
+# this line.
+ensure_vscode_flags() {
+  local f=$1
+  mkdir -p "$(dirname "$f")"
+  [ -f "$f" ] || : > "$f"
+  if grep -qE '^[[:space:]]*--ozone-platform=x11([[:space:]]|$)' "$f"; then
+    sed -i -E 's|^([[:space:]]*--ozone-platform=x11)([[:space:]]*(#.*)?)$|\1  # XMacTahoe|' "$f"
+    return 0
+  fi
+  if grep -qE '^[[:space:]]*--ozone-platform' "$f"; then
+    warn "$(basename "$f"): another ozone platform was forced; using x11 for the global menu"
+    sed -i -E 's|^[[:space:]]*--ozone-platform.*|--ozone-platform=x11  # XMacTahoe|' "$f"
+  else
+    printf '%s\n' '--ozone-platform=x11  # XMacTahoe' >> "$f"
+  fi
+}
+
+vscode_ok() {
+  [ -f "$VSCODE_SETTINGS" ] || return 1
+  grep -qE '^[[:space:]]*"window\.titleBarStyle"[[:space:]]*:[[:space:]]*"native"' "$VSCODE_SETTINGS" || return 1
+  grep -qE '^[[:space:]]*"window\.menuStyle"[[:space:]]*:[[:space:]]*"inherit"' "$VSCODE_SETTINGS" || return 1
+  grep -qE '^[[:space:]]*--ozone-platform=x11([[:space:]]|$)' "$VSCODE_FLAGS" 2>/dev/null || return 1
+}
+
+apply_vscode() {
+  [ "$vscode_present" = 1 ] || return 0
+  set_vscode_settings
+  ensure_vscode_flags "$VSCODE_FLAGS"
+}
+
 # ---------------------------------------------------------------- packages
 missing_pkgs=()
 have_lib libdbusmenu-glib.so.4 || missing_pkgs+=(libdbusmenu-glib)
@@ -299,10 +406,14 @@ if [ "$MODE" = check ]; then
   if [ "$kicad_present" = 1 ]; then
     kicad_ok && ok "KiCad XWayland launchers" || bad "KiCad XWayland launchers missing (run: xmactahoe globalmenu)"
   fi
+  if [ "$vscode_present" = 1 ]; then
+    vscode_ok && ok "VS Code global menu (native title bar + XWayland)" \
+      || bad "VS Code global menu settings missing (run: xmactahoe globalmenu, then restart VS Code)"
+  fi
   if [ -n "$MODULE" ]; then
     settings_ok && ok "GTK appmenu module enabled in settings.ini" || bad "GTK appmenu settings missing (run: xmactahoe globalmenu)"
   fi
-  [ "$gecko_present" = 1 ] || [ "$kicad_present" = 1 ] || ok "no supported application installed (skipped)"
+  [ "$gecko_present" = 1 ] || [ "$kicad_present" = 1 ] || [ "$vscode_present" = 1 ] || ok "no supported application installed (skipped)"
   exit $(( BAD > 0 ))
 fi
 
@@ -314,6 +425,7 @@ for base in "${FIREFOX_BASES[@]}"; do add_prefs "$base" "${GECKO_PREFS[@]}"; don
 for base in "${THUNDERBIRD_BASES[@]}"; do add_prefs "$base" "${GECKO_PREFS[@]}"; done
 apply_kicad
 apply_settings
+apply_vscode
 
 # ---------------------------------------------------------------- summary
 if [ "$gecko_present" = 1 ]; then
@@ -326,5 +438,9 @@ if [ "$kicad_present" = 1 ]; then
   ok "KiCad XWayland launchers applied"
   [ -n "$MODULE" ] || warn "appmenu-gtk-module missing: KiCad cannot export its menu. Run: xmactahoe globalmenu --install"
 fi
-[ "$gecko_present" = 1 ] || [ "$kicad_present" = 1 ] || say "· No supported application installed, nothing to do."
+if [ "$vscode_present" = 1 ]; then
+  ok "VS Code global menu applied ($VSCODE_DIR)"
+  say "· Restart VS Code: the menu leaves the window and appears in the panel"
+fi
+[ "$gecko_present" = 1 ] || [ "$kicad_present" = 1 ] || [ "$vscode_present" = 1 ] || say "· No supported application installed, nothing to do."
 exit 0

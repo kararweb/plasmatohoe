@@ -18,7 +18,7 @@
 #   logo tahoe|apple|status menu-bar and splash logo (apple = downloaded Apple logo, personal use)
 #   firefox | flatpak       apply the Firefox theme / Flatpak overrides
 #   thunderbird             apply the Thunderbird theme + global menu
-#   globalmenu [--check|--install]  Firefox/Thunderbird/KiCad global menu
+#   globalmenu [--check|--install]  Firefox/Thunderbird/KiCad/VS Code global menu
 #   ghostty [--remove]      Ghostty: theme title bar, XMacTahoe palettes, tabs only when needed
 #   chrome [--classic]      Chrome in GTK mode: MacTahoe traffic lights in the tab strip (quit Chrome first)
 #   rules                   remove the forced title-bar rules of versions 1.6.0-1.8.1

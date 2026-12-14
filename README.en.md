@@ -148,7 +148,7 @@ page and run the `install.sh` inside it.
 | `xmactahoe refresh` | Re-theme open Qt/Kvantum windows (after a switch) |
 | `xmactahoe qt-reload on\|off` | Refresh Qt windows automatically on manual switches |
 | `xmactahoe thunderbird` | Apply the Thunderbird theme and global menu |
-| `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad global menu |
+| `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad/VS Code global menu |
 | `xmactahoe restore` | Restore the pre-install configuration |
 | `xmactahoe uninstall` | Remove the theme |
 
@@ -161,7 +161,7 @@ xmactahoe-patches --check    # are the local patches in place?
 xmactahoe-patches            # restore patches after an update
 xmactahoe-panels status      # does every screen have a menu bar + dock?
 xmactahoe-round-corners 18   # set the corner radius
-xmactahoe-globalmenu --check # is the Firefox/Thunderbird/KiCad global menu complete?
+xmactahoe-globalmenu --check # is the Firefox/Thunderbird/KiCad/VS Code global menu complete?
 xmactahoe-globalmenu --install  # install the missing menu packages (sudo)
 xmactahoe-refresh           # re-theme open Qt/Kvantum windows (after a switch)
 ```
@@ -192,6 +192,14 @@ xmactahoe-refresh           # re-theme open Qt/Kvantum windows (after a switch)
   provide an application id on Wayland. KiCad is launched on XWayland through
   wrappers in `~/.local/bin` and user-level `.desktop` overrides, so its menu
   reaches the top panel.
+- **Global menu (VS Code/Electron):** on Linux Electron only exports its menu
+  through the X11 AppMenu registrar (`_KDE_NET_WM_APPMENU_*`), so native Wayland
+  has no window id to attach it to. Since VS Code 1.107 the custom title bar
+  also keeps the menu in HTML and passes no menu to Electron at all.
+  `xmactahoe globalmenu` writes `window.titleBarStyle: "native"` and
+  `window.menuStyle: "inherit"`, and adds `--ozone-platform=x11` to
+  `~/.config/code-flags.conf`; restart VS Code and the menu appears in the
+  panel (VSCodium and Cursor are handled too).
 - **GTK3 transparency:** the MacTahoe theme left the content container of CSD
   windows transparent, so wxWidgets tools such as KiCad showed the desktop
   through their menu, tool and status bars. The `window > *` rule in

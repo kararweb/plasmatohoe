@@ -118,6 +118,23 @@ for d in "$LS"/applications/org.kicad.*.desktop; do
   grep -q '^X-XMacTahoe=true' "$d" || continue
   if [ -f "$d.xmactahoe.bak" ]; then mv "$d.xmactahoe.bak" "$d"; else rm -f "$d"; fi
 done
+# VS Code / VSCodium / Cursor: drop the XWayland flag and the two settings keys
+for f in "$CFG"/code-flags.conf "$CFG"/codium-flags.conf "$CFG"/cursor-flags.conf; do
+  [ -f "$f" ] || continue
+  sed -i '/^[[:space:]]*--ozone-platform=x11[[:space:]]*# XMacTahoe$/d' "$f"
+done
+for d in "Code" "Code - OSS" "VSCodium" "Cursor"; do
+  f="$CFG/$d/User/settings.json"
+  [ -f "$f" ] || continue
+  python3 - "$f" <<'PY'
+import re, sys
+p = sys.argv[1]
+t = open(p, encoding="utf-8").read()
+for key, value in (("window.titleBarStyle", "native"), ("window.menuStyle", "inherit")):
+    t = re.sub(r'^[ \t]*"' + re.escape(key) + r'"[ \t]*:[ \t]*"' + re.escape(value) + r'"[ \t]*,?[ \t]*\n', '', t, count=1, flags=re.M)
+open(p, "w", encoding="utf-8").write(t)
+PY
+done
 command -v kbuildsycoca6 >/dev/null 2>&1 && g kbuildsycoca6 --noincremental >/dev/null 2>&1
 if [ "$KEEP" = 0 ]; then
   echo "→ Removing files ..."

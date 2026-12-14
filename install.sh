@@ -162,7 +162,7 @@ fi
 echo "✓ xmactahoe komutları hazır"
 
 # ------------------------------------------------------------------ global menu
-step "Küresel menü (Firefox, Thunderbird, KiCad)"
+step "Küresel menü (Firefox, Thunderbird, KiCad, VS Code)"
 if [ "$DRY" = 1 ]; then
   echo "  [kuru çalışma] $HOME/.local/bin/xmactahoe-globalmenu --install"
 elif [ "${XMACTAHOE_SANDBOX:-0}" = 1 ]; then

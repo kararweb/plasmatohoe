@@ -22,7 +22,7 @@ fi
 # Global menu: Gecko prefs, appmenu-gtk-module and the KiCad XWayland launchers
 if [ -x "$HOME/.local/bin/xmactahoe-globalmenu" ]; then
   if "$HOME/.local/bin/xmactahoe-globalmenu" --check --quiet >/dev/null 2>&1; then
-    ok "global menu (Firefox, Thunderbird, KiCad)"
+    ok "global menu (Firefox, Thunderbird, KiCad, VS Code)"
   else
     ko "global menu incomplete (run: xmactahoe globalmenu --install)"; [ $FIX = 1 ] && "$HOME/.local/bin/xmactahoe-globalmenu" >/dev/null 2>&1
   fi

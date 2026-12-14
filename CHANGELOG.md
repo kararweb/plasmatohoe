@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.6.0 — 2026-12-14
+
+### Added
+- **VS Code (Electron) global menu:** `xmactahoe-globalmenu` now configures
+  VS Code, VSCodium and Cursor for KDE's global menu. It writes
+  `window.titleBarStyle: "native"` and `window.menuStyle: "inherit"` to the
+  user settings (JSONC-safe; only those two keys change) and adds
+  `--ozone-platform=x11` to `code-flags.conf` / `codium-flags.conf` /
+  `cursor-flags.conf`. `--check`, `xmactahoe doctor` and `uninstall.sh` cover
+  the new state.
+
+### Fixed
+- **VS Code global menu on Wayland:** Electron only registers its Linux menu
+  through the X11 AppMenu registrar. On native Wayland the export lands on
+  window id 1, so kded cannot set `_KDE_NET_WM_APPMENU_SERVICE_NAME`, and the
+  custom title bar keeps the menu in HTML without passing anything to Electron.
+  A native title bar plus XWayland restores the panel menu.
+
 ## 2.5.0 — 2026-12-13
 
 ### Added

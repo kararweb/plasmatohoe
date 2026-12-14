@@ -159,7 +159,7 @@ içindeki `install.sh` dosyasını çalıştırın.
 | `xmactahoe refresh` | Açık Qt/Kvantum pencerelerini tazeler (geçiş sonrası menü çubuğu) |
 | `xmactahoe qt-reload on\|off` | Elle geçiş yaptığınızda Qt pencerelerini otomatik tazele |
 | `xmactahoe thunderbird` | Thunderbird temasını ve küresel menüyü uygular |
-| `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad küresel menüsü |
+| `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad/VS Code küresel menüsü |
 | `xmactahoe restore` | Kurulum öncesi ayarlara döner |
 | `xmactahoe uninstall` | Temayı kaldırır |
 
@@ -172,7 +172,7 @@ xmactahoe-patches --check    # yerel yamalar yerinde mi?
 xmactahoe-patches            # güncelleme sonrası yamaları geri yükler
 xmactahoe-panels status      # her ekranın menü çubuğu + dock'u var mı?
 xmactahoe-round-corners 18   # yuvarlatma yarıçapını ayarlar
-xmactahoe-globalmenu --check # Firefox/Thunderbird/KiCad küresel menüsü tam mı?
+xmactahoe-globalmenu --check # Firefox/Thunderbird/KiCad/VS Code küresel menüsü tam mı?
 xmactahoe-globalmenu --install  # eksik menü paketlerini kurar (sudo)
 xmactahoe-refresh           # açık Qt/Kvantum pencerelerini tazele (geçiş sonrası)
 ```
@@ -201,6 +201,14 @@ xmactahoe-refresh           # açık Qt/Kvantum pencerelerini tazele (geçiş so
   Wayland'da uygulama kimliği veremiyor. KiCad, `~/.local/bin` sarmalayıcıları
   ve kullanıcı düzeyi `.desktop` kısayollarıyla XWayland üzerinde başlatılır;
   menü böylece üst panelde görünür.
+- **Küresel menü (VS Code/Electron):** Electron, Linux'ta menüyü yalnızca X11
+  AppMenu kayıt yolundan (`_KDE_NET_WM_APPMENU_*`) verebiliyor; native
+  Wayland'da pencere kimliği olmadığı için menü panele ulaşmıyor. Ayrıca VS Code
+  1.107'den beri custom başlık çubuğunda menüyü Electron'a hiç vermiyor.
+  `xmactahoe globalmenu`, `window.titleBarStyle: "native"` ve
+  `window.menuStyle: "inherit"` ayarlarını yazar, `~/.config/code-flags.conf`
+  içine `--ozone-platform=x11` ekler. VS Code'u yeniden başlatınca menü panelde
+  görünür (VSCodium ve Cursor da desteklenir).
 - **GTK3 şeffaflığı:** MacTahoe teması CSD pencerelerinin içerik kabını saydam
   bırakıyordu; KiCad gibi wxWidgets uygulamalarında menü, araç çubuğu ve durum
   çubuğu masaüstünü gösteriyordu. `~/.config/gtk-3.0/gtk.css` içindeki
