@@ -159,6 +159,7 @@ içindeki `install.sh` dosyasını çalıştırın.
 | `xmactahoe refresh` | Açık Qt/Kvantum pencerelerini tazeler (geçiş sonrası menü çubuğu) |
 | `xmactahoe qt-reload on\|off` | Elle geçiş yaptığınızda Qt pencerelerini otomatik tazele |
 | `xmactahoe thunderbird` | Thunderbird temasını ve küresel menüyü uygular |
+| `xmactahoe chrome [--classic]` | Chrome'u MacTahoe GTK modunda yeniden başlatır (pencere düğmeleri) |
 | `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad/VS Code küresel menüsü |
 | `xmactahoe restore` | Kurulum öncesi ayarlara döner |
 | `xmactahoe uninstall` | Temayı kaldırır |
@@ -209,6 +210,16 @@ xmactahoe-refresh           # açık Qt/Kvantum pencerelerini tazele (geçiş so
   `window.menuStyle: "inherit"` ayarlarını yazar, `~/.config/code-flags.conf`
   içine `--ozone-platform=x11` ekler. VS Code'u yeniden başlatınca menü panelde
   görünür (VSCodium ve Cursor da desteklenir).
+- **Küresel menü (Chrome, GTK3, Qt):** Chrome 159 menüsünü native Wayland'da
+  `org_kde_kwin_appmenu` ile kendisi veriyor; ek ayar gerekmiyor. Denetimde
+  LibreOffice, Meld, DBeaver, Xournal++, nvidia-settings, CachyOS Hello,
+  KeePassXC ve Qt/KDE uygulamalarının menüleri de panelde doğrulandı. GTK4
+  uygulamaları (ör. Shelly) ve Java/Swing uygulamaları bu protokolü
+  desteklemediği için küresel menüye menü veremez; bu bir yapılandırma eksiği
+  değil.
+- **Chrome başlatıcısı:** `xmactahoe chrome`, Arch/AUR'daki
+  `google-chrome-stable` adını da bulur. Önceden yalnızca `google-chrome`
+  arandığı için Chrome GTK moduna geçtikten sonra yeniden başlatılamıyordu.
 - **GTK3 şeffaflığı:** MacTahoe teması CSD pencerelerinin içerik kabını saydam
   bırakıyordu; KiCad gibi wxWidgets uygulamalarında menü, araç çubuğu ve durum
   çubuğu masaüstünü gösteriyordu. `~/.config/gtk-3.0/gtk.css` içindeki

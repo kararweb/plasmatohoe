@@ -148,6 +148,7 @@ page and run the `install.sh` inside it.
 | `xmactahoe refresh` | Re-theme open Qt/Kvantum windows (after a switch) |
 | `xmactahoe qt-reload on\|off` | Refresh Qt windows automatically on manual switches |
 | `xmactahoe thunderbird` | Apply the Thunderbird theme and global menu |
+| `xmactahoe chrome [--classic]` | Relaunch Chrome in MacTahoe GTK mode (window buttons) |
 | `xmactahoe globalmenu [--check\|--install]` | Firefox/Thunderbird/KiCad/VS Code global menu |
 | `xmactahoe restore` | Restore the pre-install configuration |
 | `xmactahoe uninstall` | Remove the theme |
@@ -200,6 +201,15 @@ xmactahoe-refresh           # re-theme open Qt/Kvantum windows (after a switch)
   `window.menuStyle: "inherit"`, and adds `--ozone-platform=x11` to
   `~/.config/code-flags.conf`; restart VS Code and the menu appears in the
   panel (VSCodium and Cursor are handled too).
+- **Global menu (Chrome, GTK3, Qt):** Chrome 159 exports its menu itself on
+  native Wayland through `org_kde_kwin_appmenu`; no configuration is needed.
+  The audit also verified LibreOffice, Meld, DBeaver, Xournal++,
+  nvidia-settings, CachyOS Hello, KeePassXC and Qt/KDE applications. GTK4 apps
+  (e.g. Shelly) and Java/Swing applications do not implement the protocol and
+  cannot export a menu; this is not a configuration gap.
+- **Chrome launcher:** `xmactahoe chrome` now finds the Arch/AUR
+  `google-chrome-stable` binary. It previously looked only for `google-chrome`
+  and therefore could not relaunch Chrome after switching to GTK mode.
 - **GTK3 transparency:** the MacTahoe theme left the content container of CSD
   windows transparent, so wxWidgets tools such as KiCad showed the desktop
   through their menu, tool and status bars. The `window > *` rule in

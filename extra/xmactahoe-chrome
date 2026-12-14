@@ -6,6 +6,9 @@
 # Usage: xmactahoe-chrome [--classic]   (--classic goes back to Chrome's own buttons)
 P="$HOME/.config/google-chrome/Default/Preferences"
 [ -f "$P" ] || { echo "Google Chrome profile not found"; exit 0; }
+# Arch/AUR call the binary google-chrome-stable; some builds still ship google-chrome.
+CHROME_BIN=$(command -v google-chrome || command -v google-chrome-stable)
+[ -n "$CHROME_BIN" ] || { echo "Google Chrome not found (google-chrome or google-chrome-stable)"; exit 1; }
 MANUAL="In Chrome, open chrome://settings/appearance and choose the \"GTK\" theme (\"Classic\" to revert). It applies at once."
 # A profile signed in to a Google account restores the theme choice from sync at startup,
 # overwriting any edit of the Preferences file: the choice has to be made in Chrome's settings.
@@ -21,5 +24,5 @@ p, mode = sys.argv[1], int(sys.argv[2])
 d = json.load(open(p)); d.setdefault('extensions', {}).setdefault('theme', {})['system_theme'] = mode
 open(p, 'w').write(json.dumps(d, separators=(',', ':'), ensure_ascii=False))
 PY
-(setsid google-chrome --restore-last-session >/dev/null 2>&1 &)
+(setsid "$CHROME_BIN" --restore-last-session >/dev/null 2>&1 &)
 echo "✓ Chrome $( [ $MODE = 1 ] && echo 'uses the GTK theme (MacTahoe buttons)' || echo 'uses its classic look' ), session restored (backup: $P.xmactahoe.bak)"

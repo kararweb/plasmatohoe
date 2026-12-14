@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.6.1 — 2026-12-14
+
+### Fixed
+- **`xmactahoe chrome`:** the helper relaunched a hard-coded `google-chrome`
+  command. Arch/AUR installs only `google-chrome-stable`, so Chrome stayed
+  closed after switching to GTK mode. The launcher now accepts either binary
+  and reports a clear error when neither is installed.
+
+### Verified
+- **Global menu audit:** Chrome 159 (native Wayland via
+  `org_kde_kwin_appmenu`), LibreOffice, GTK3 apps (Meld, DBeaver, Xournal++,
+  nvidia-settings, CachyOS Hello), Qt/KDE apps (Kate, Konsole), KeePassXC,
+  KiCad and VS Code all export their menus to the KDE panel. GTK4 apps such as
+  Shelly and Java/Swing applications cannot export a menu because they do not
+  implement the protocol; no configuration change is needed for the rest.
+
 ## 2.6.0 — 2026-12-14
 
 ### Added
