@@ -213,6 +213,10 @@ var s = [];
 var ps = panels();
 for (var i = 0; i < ps.length; i++) {
   var p = ps[i];
+  // A panel keeps its screen after that screen is unplugged. Plasma 6.8 reads its
+  // config-backed properties (floating, lengthMode, offset, ...) from an invalid
+  // KConfigGroup and crashes, so never touch a panel of a screen that is gone.
+  if (p.screen < 0 || p.screen >= screenCount) continue;
   if (p.location !== "top") continue;
   s.push("TOP id=" + p.id + " screen=" + p.screen + " floating=" + p.floating +
          " lengthMode=" + p.lengthMode + " offset=" + p.offset);
@@ -222,6 +226,7 @@ print(s.join(" ;; "));
 js_fix = """
 var ps = panels();
 for (var i = 0; i < ps.length; i++) {
+  if (ps[i].screen < 0 || ps[i].screen >= screenCount) continue;
   if (ps[i].location === "top") { ps[i].floating = false; ps[i].lengthMode = "fill"; ps[i].offset = 0; }
 }
 """

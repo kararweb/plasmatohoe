@@ -163,6 +163,7 @@ DOCK_THICKNESS = {True: 84, False: 66}   # magnified icons need room above the r
 
 def dock_widgets_js(body):
     return ('var out=[]; for (var i=0;i<panelIds.length;i++){ var p=panelById(panelIds[i]);'
+            ' if (!p || p.screen<0 || p.screen>=screenCount) continue;'
             ' if (p.location!="bottom") continue; var ws=p.widgets();'
             ' for (var j=0;j<ws.length;j++){ var w=ws[j]; if (w.type!="%s") continue;'
             ' w.currentConfigGroup=["General"]; %s } } print(out.join(","));' % (DOCK_WIDGET, body))

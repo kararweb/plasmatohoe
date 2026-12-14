@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.6.2 — 2026-12-14
+
+### Fixed
+- **plasmashell crash while checking the desktop:** a panel keeps the screen it
+  was made for after that screen is unplugged (here the internal display). In
+  Plasma 6.8, reading the config-backed `floating`, `lengthMode` or `offset` of
+  such a panel dereferences an invalid `KConfigGroup` and segfaults
+  plasmashell; every `xmactahoe doctor` run therefore restarted the desktop and
+  the menu bar vanished for a moment. `kde-desktop-repair` now skips panels
+  whose screen is gone, both while checking and while repairing.
+- **Same guard elsewhere:** `xmactahoe-sync-variant`, `xmactahoe-panels
+  magnify` and the Flex Hub control list no longer walk panels of an absent
+  screen either.
+
 ## 2.6.1 — 2026-12-14
 
 ### Fixed

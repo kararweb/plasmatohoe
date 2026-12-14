@@ -10,7 +10,7 @@ case "$PKG" in
 esac
 # Control Center cards: white on dark, a light shade of black on light (a fixed white washes out the light variant)
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
-  "for (var i=0;i<panelIds.length;i++){ var ws=panelById(panelIds[i]).widgets(); for (var j=0;j<ws.length;j++){ var w=ws[j];
+  "for (var i=0;i<panelIds.length;i++){ var p=panelById(panelIds[i]); if (!p || p.screen<0 || p.screen>=screenCount) continue; var ws=p.widgets(); for (var j=0;j<ws.length;j++){ var w=ws[j];
      if (w.type!='Plasma.Flex.Hub') continue; w.currentConfigGroup=['General'];
      if (w.readConfig('customCardColor')+'' != '$CARD') { w.writeConfig('customCardColor','$CARD'); w.writeConfig('opacityCardCustom','$CARDOP'); w.reloadConfig(); } }}" >/dev/null 2>&1
 CUR=$(sed -n 's/^theme=//p' "$HOME/.config/Kvantum/kvantum.kvconfig" 2>/dev/null)

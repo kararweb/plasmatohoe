@@ -6,7 +6,7 @@ DARK=0; [ "$(cat "$HOME/.config/kdedefaults/package" 2>/dev/null)" = XMacTahoe.D
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "
 var names=['Glass','Auto appearance','Reduce motion'], icons=['view-preview','weather-clear','media-playback-pause'],
     cmds=['$X glass toggle','$X auto toggle','$X motion toggle'];
-for (var i=0;i<panelIds.length;i++){ var ws=panelById(panelIds[i]).widgets(); for (var j=0;j<ws.length;j++){ var w=ws[j]; if (w.type!='Plasma.Flex.Hub') continue;
+for (var i=0;i<panelIds.length;i++){ var p=panelById(panelIds[i]); if (!p || p.screen<0 || p.screen>=screenCount) continue; var ws=p.widgets(); for (var j=0;j<ws.length;j++){ var w=ws[j]; if (w.type!='Plasma.Flex.Hub') continue;
   w.currentConfigGroup=['General'];
   function L(k){ var v=w.readConfig(k)+''; return v? v.split(','):[]; }
   var cn=L('customControlNames');
